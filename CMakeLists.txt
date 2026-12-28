@@ -15,6 +15,14 @@ target_include_directories(betterm1_bsp PUBLIC
   bsp/sd/include
   core/include)
 
+if(CMAKE_SYSTEM_NAME STREQUAL "Generic" AND CMAKE_C_COMPILER MATCHES "arm-none-eabi")
+  target_compile_options(betterm1_bsp PRIVATE $<$<CONFIG:Release>:-Os>)
+  target_compile_options(betterm1_bsp PUBLIC
+    -mcpu=arm926ej-s -marm -mfloat-abi=soft -mno-unaligned-access
+    -ffreestanding -fno-builtin -fno-stack-protector -fno-pic -fno-pie -fno-common)
+  target_link_options(betterm1_bsp INTERFACE -mcpu=arm926ej-s -marm -mfloat-abi=soft)
+endif()
+
 if(PROJECT_IS_TOP_LEVEL)
   include(CTest)
   if(BUILD_TESTING)

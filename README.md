@@ -1,6 +1,14 @@
 # BetterM1 SDK · 开发预览
 
-面向 M1 的 C11 板级支持库。提供 ARM 内核操作、寄存器访问、计数与超时、DMA1 状态读取、SDHC 单扇区轮询读取及交接检查。尚未完成独立实板读取验收；本库不是可刷写固件。
+面向 M1 的 C11 板级支持库。提供 ARM 内核操作、寄存器访问、计数与超时、DMA1 状态读取、SDHC 单扇区轮询读写及交接检查。RW5 共存路径实测通过，独立冷初始化仍待验证；本库不是可刷写固件。
+
+[三仓职责与依赖决策](docs/REPOSITORIES.md) · [产品固件](https://github.com/XiaoyiM1-reverse/BetterM1-Firmware) · [开发加载器](https://github.com/XiaoyiM1-reverse/YILoader)。消费者通过 CMake `BetterM1::BSP` 链接。主机有 C11 编译器和 Ninja 时（Windows 使用 VS 开发者终端）：
+
+```sh
+cmake --preset host-debug
+cmake --build --preset host-debug
+ctest --preset host-debug
+```
 
 参考手册：[CPU](docs/M1_CPU.md) · [MMIO](docs/M1_MMIO.md) · [Timer](docs/M1_TIMER.md) · [DMA](docs/M1_DMA.md) · [SD](docs/M1_SD.md)。[RAM 入口示例](examples/hello_world/README.md) 单独交叉链接，不参与默认主机构建。
 
