@@ -12,7 +12,21 @@
 
 ## 2. 开发路线与验收条件
 
-先验收实板独占访问与单扇区读取，再验证固定 LBA 的原始镜像加载。FatFs 可并行评估，不作为原始镜像加载的前提。
+2026-12-29：Lab2-C RW5 在已初始化卡上通过一次 [PIO 单扇区读写、读回与恢复](../bsp/sd/README.md)。这是 HOSTED 共存路径，独占交接、冷初始化与异常恢复仍需单独验收。下表字母是 SDK 组件阶段，不等于 Lab2 实验编号。
+
+### Lab2-D：存储接口与验收顺序
+
+| 阶段 | 实现与验证 |
+|---|---|
+| D1 通用块设备与 FatFs 适配 | 提供多扇区读写、同步、状态和容量。先循环 CMD17/CMD24，验证不同 LBA、跨扇区完整性、范围溢出、部分失败、超时和恢复，记录吞吐与 CPU 忙时。FatFs 的 `diskio` 作为独立适配层，核心 SDK 不引用 FatFs 类型。 |
+| D2 FatFs 文件访问 | 固定上游版本与许可，先在虚拟盘测试完整读写，再实机 FAT32 短名只读挂载，覆盖目录、定位、碎片、跨簇、EOF、坏链和拔卡。确认卷独占后才验证创建、写入、同步、关闭及重挂载读回。RW5 写预留数据区不等于可与原厂同时修改 FAT。 |
+| D3 性能优化 | 以 D1 为基线，按需评估 CMD18/CMD25、CMD12 停止与异常恢复，再评估外部 DMA1。比较吞吐、首块延迟、CPU 忙时、非对齐缓冲和错误率；明确缓存、取消和 IRQ 归属，确认 DMA 停止后才能回退 PIO。保留 PIO，4-bit 与提速另验。 |
+
+`disk_initialize` / `disk_status` 区分已借用和冷初始化；`disk_read` / `disk_write` 处理连续扇区请求；`disk_ioctl` 按配置实现 `CTRL_SYNC`、容量、512 B 扇区和擦除块参数。同步须确认写完成，未知参数不伪造；首版关 TRIM，时间戳按 RTC 配置选取。实机写入只限明确归属的测试区。
+
+**D1 后并行推进 BOOT-05A 与 D2。** 固定 LBA 直接使用块设备，文件路径经 FatFs → diskio → 块设备；两者共用 ELF32 加载器。P1 不等待 FatFs 或 DMA。CHAINLOAD 和 NATIVE 以同一 `MAIN.ELF` 为源，官方 IPL 路径需 PC 离线转换。详见 [YILoader 启动契约](https://github.com/XiaoyiM1-reverse/YILoader/blob/main/docs/MAIN-ELF.md)。
+
+### SDK 组件阶段
 
 | 阶段 | 范围 | 进入下一步的证据 |
 |---|---|---|
