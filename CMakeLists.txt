@@ -1,27 +1,40 @@
 cmake_minimum_required(VERSION 3.21)
 project(BetterM1SDK LANGUAGES C)
 
-add_library(betterm1_bsp STATIC core/m1_lc2_journal.c core/m1_lc2_recovery.c bsp/m1_sd.c bsp/sd_poll.c bsp/sd_probe.c bsp/m1_sd_probe.c bsp/m1_sd_owner.c bsp/timer/m1_timer.c)
+add_library(betterm1_bsp STATIC
+  bsp/sd/src/m1_sd.c
+  bsp/sd/src/sd_poll.c
+  bsp/sd/src/sd_probe.c
+  bsp/sd/src/m1_sd_probe.c
+  bsp/sd/src/m1_sd_owner.c
+  bsp/timer/m1_timer.c)
 add_library(BetterM1::BSP ALIAS betterm1_bsp)
 target_compile_features(betterm1_bsp PUBLIC c_std_11)
-target_include_directories(betterm1_bsp PUBLIC bsp/include core/include)
+target_include_directories(betterm1_bsp PUBLIC
+  bsp/include
+  bsp/sd/include
+  core/include)
 
 if(PROJECT_IS_TOP_LEVEL)
   include(CTest)
   if(BUILD_TESTING)
-    foreach(test sdhost_model sd_poll sd_window dma_model mmio cpu timer m1_sd_probe m1_sd_owner m1_lc2_journal m1_lc2_recovery)
+    foreach(test sdhost_model sd_poll sd_window dma_model mmio cpu timer m1_sd_probe m1_sd_owner)
       add_executable(test_${test} tests/test_${test}.c)
-      target_include_directories(test_${test} PRIVATE bsp/model)
+      target_include_directories(test_${test} PRIVATE bsp/sd/model)
       target_link_libraries(test_${test} PRIVATE BetterM1::BSP)
       add_test(NAME ${test} COMMAND test_${test})
     endforeach()
-    target_sources(test_sdhost_model PRIVATE bsp/model/sdhost_model.c)
-    target_sources(test_sd_poll PRIVATE bsp/model/sdhost_model.c)
-    target_sources(test_sd_window PRIVATE bsp/model/sd_window.c)
-    target_sources(test_dma_model PRIVATE bsp/model/dma_model.c)
+    target_sources(test_sdhost_model PRIVATE bsp/sd/model/sdhost_model.c)
+    target_sources(test_sd_poll PRIVATE bsp/sd/model/sdhost_model.c)
+    target_sources(test_sd_window PRIVATE bsp/sd/model/sd_window.c)
+    target_sources(test_dma_model PRIVATE bsp/sd/model/dma_model.c)
     add_executable(test_m1_sd_gate tests/m1_sd_register_model.c)
-    target_include_directories(test_m1_sd_gate PRIVATE bsp/model)
+    target_include_directories(test_m1_sd_gate PRIVATE bsp/sd/model)
     target_link_libraries(test_m1_sd_gate PRIVATE BetterM1::BSP)
     add_test(NAME m1_sd_gate COMMAND test_m1_sd_gate)
+
+    add_executable(test_m1_sd_probe_success tests/test_m1_sd_probe_success.c)
+    target_link_libraries(test_m1_sd_probe_success PRIVATE BetterM1::BSP)
+    add_test(NAME m1_sd_probe_success COMMAND test_m1_sd_probe_success)
   endif()
 endif()

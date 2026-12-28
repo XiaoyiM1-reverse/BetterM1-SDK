@@ -54,7 +54,7 @@ static int owner_restore(void *ctx)
 #define CHECK(x) do { if (!(x)) return __LINE__; } while (0)
 #define M1_SD_MMIO_READ32 sd_probe_test_read
 #define M1_SD_MMIO_WRITE32 sd_probe_test_write
-#include "../bsp/m1_sd.c"
+#include "../bsp/sd/src/m1_sd.c"
 
 static void init_ready(struct fixture *f)
 {

@@ -10,26 +10,25 @@ SDK 是独立开发、构建、测试和发布的仓库。应用和实验工程�
 - [MMIO](M1_MMIO.md) 与 DMA1 只读状态访问为头内联实现，保留 SD 源文件单独编译能力。[Timer](M1_TIMER.md) 实现在 [bsp/timer/](../bsp/timer/)，计数源由调用者提供。主机已验证访问偏移、字段与回绕算法，未验证硬件时钟。
 - [startup/](../startup/)、[linker/](../linker/) 与 [hello_world](../examples/hello_world/)：通过 ARM926EJ-S 无运行库交叉链接，仅使用测试 RAM 布局，未实板启动。
 
-- [BSP](../bsp/README.md)：`m1_sd.c` 负责 M1 板级适配，`sd_poll.c` 负责 SDHC 协议、单扇区轮询读取与可选的固定容量轨迹；`sd_probe.c` 可同时给出报告、原始扇区、独立参考块和轨迹事件。公共头文件在 [bsp/include/bsp/](../bsp/include/bsp/)，[测试模型](../bsp/model/) 不链接进正式库。
+- [BSP](../bsp/README.md)：按外设分类。通用的 MMIO 与 DMA1 定义留在 [bsp/include/bsp/](../bsp/include/bsp/)，[Timer](../bsp/timer/) 单列；[SD 子树](../bsp/sd/README.md) 集中放置板级适配、协议、探针、证据 API，以及主机的控制器/窗口/DMA 模型。SD 的公共头位于 [bsp/sd/include/bsp/](../bsp/sd/include/bsp/)，模型位于 [bsp/sd/model/](../bsp/sd/model/)，不链接进正式库。
 - [tests/](../tests/)：控制器模型、轮询故障和[访问窗口判读](../tests/test_sd_window.c)测试。主机测试与独立实板验收分开记录。
 - [docs/](./)：[SD 外设参考手册](M1_SD.md)、[DMA 外设参考手册](M1_DMA.md) 和 [配置与接口约定](m1_sd_config.md)。
 - [CMakeLists.txt](../CMakeLists.txt)：定义 `BetterM1::BSP` 和独立测试。构建及接入方法见[仓库首页](../README.md)。
 
 ## 目标目录树
 
-下图是规划，不是已交付功能清单。有实际实现、示例或文档时再创建对应目录。现有 SD 源码暂留在 `bsp/`，后续按外设拆分时再迁入 `bsp/sd/`。
+下图是规划，不是已交付功能清单。SD 已归入 `bsp/sd/`；其余目录在有对应实现、示例或文档时再创建。
 
 ```text
 BetterM1-SDK/
 ├── bsp/                     M1 板级支持
 │   ├── include/bsp/         对外头文件与板级配置
-│   ├── model/               离线外设模型
 │   ├── clock/               时钟与分频
 │   ├── gpio/                引脚复用与 GPIO
 │   ├── uart/                串口
 │   ├── timer/               定时器
 │   ├── dma/                 DMA 控制器与通道
-│   ├── sd/                  SD 主机与板级适配
+│   ├── sd/                  SD 主机与板级适配（src/、include/bsp/、model/）
 │   ├── lcd/                 显示屏
 │   ├── keys/                按键
 │   ├── power/               电源管理

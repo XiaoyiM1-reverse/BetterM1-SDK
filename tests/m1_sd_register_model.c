@@ -146,4 +146,4 @@ int main(void)
 
 #define M1_SD_MMIO_READ32 sd_test_read
 #define M1_SD_MMIO_WRITE32 sd_test_write
-#include "../bsp/m1_sd.c"
+#include "../bsp/sd/src/m1_sd.c"

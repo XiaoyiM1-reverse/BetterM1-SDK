@@ -5,9 +5,9 @@
 | 修改位置 | 管理内容 |
 | --- | --- |
 | [m1_dma.h](../bsp/include/bsp/m1_dma.h) | [DMA 通道窗口与 DMA1 寄存器](M1_DMA.md)。端口 B 仅验证通道 1，不按地址步长外推。 |
-| [m1_sd_config.h](../bsp/include/bsp/m1_sd_config.h) | B 端口基址、源选择编码、识别频率窗口、连续采样次数和事件要求。 |
-| [sdhci.h](../bsp/include/bsp/sdhci.h) | 主机寄存器字节偏移及位域，按 32 位访问；与板级绝对地址分离。 |
-| [m1_sd.h](../bsp/include/bsp/m1_sd.h) / [sd_poll.h](../bsp/include/bsp/sd_poll.h) | 板级交接与 SD 协议调用接口。 |
+| [m1_sd_config.h](../bsp/sd/include/bsp/m1_sd_config.h) | B 端口基址、源选择编码、识别频率窗口、连续采样次数和事件要求。 |
+| [sdhci.h](../bsp/sd/include/bsp/sdhci.h) | 主机寄存器字节偏移及位域，按 32 位访问；与板级绝对地址分离。 |
+| [m1_sd.h](../bsp/sd/include/bsp/m1_sd.h) / [sd_poll.h](../bsp/sd/include/bsp/sd_poll.h) | 板级交接与 SD 协议调用接口。 |
 
 ## 时钟快照判读
 

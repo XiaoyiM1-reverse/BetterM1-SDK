@@ -38,4 +38,4 @@ int sample_dma1(const volatile void *mapped_base)
 }
 ```
 
-`DMA1_STAT[0]` 为轮询条件，SDK 额外排除全 1 读数。B618 静置样本 `0x00100401` 满足条件，不能据此判定通道归属。详见 [DMA1](M1_DMA.md)。[主机测试](../tests/test_mmio.c) 用内存验证偏移、相邻字及状态判定，不测总线时序。
+`DMA1_STAT[0]` 为轮询条件，SDK 额外排除全 1 读数。该条件不证明通道归属。详见 [DMA1](M1_DMA.md)。[主机测试](../tests/test_mmio.c) 用内存验证偏移、相邻字及状态判定，不测总线时序。
