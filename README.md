@@ -6,6 +6,8 @@
 
 [SDK 目录与发展规划](docs/SDK_STRUCTURE.md) 说明现有模块、未来目录布局和新增代码的归属。
 
+**参与开发：** 从[贡献指南](CONTRIBUTING.md)开始。SDK 可单独构建和测试，不需要相机、原厂镜像或 YILoader。
+
 [单扇区交接与验收接口](docs/SD_PROBE.md)：提供固定容量轨迹和可整体保存的单扇区结果；已通过主机模型测试，尚缺经实板验证的独占访问实现。
 
 [DMA 外设参考手册](docs/M1_DMA.md) 列出通道窗口及 DMA1 读写语义。[DMA 事件模型测试](tests/test_dma_model.c) 只验证软件通知顺序，不驱动硬件。

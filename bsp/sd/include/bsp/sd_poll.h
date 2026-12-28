@@ -21,11 +21,21 @@ struct sd_card {
 int sd_open_hc(struct sd_card *card, const struct sd_io *io, uint32_t sectors, uint32_t budget);
 /* dst must have 512 bytes; discard on error. Reinitialize after transport errors. */
 int sd_read_sector(struct sd_card *card, uint32_t lba, uint8_t *dst, uint32_t budget);
+/* Single 512-byte PIO write. Caller must own the host and authorize this LBA.
+ * Requires Buffer Write Ready status enabled. On failure after launch the
+ * target block is indeterminate; do not retry. SD_OK includes CMD13 ready/TRAN. */
+int sd_write_sector(struct sd_card *card, uint32_t lba, const uint8_t *src, uint32_t budget);
 
 /* Same operations and budgets, with an optional observation log.  A NULL log
  * is identical to the original entry point.  Observation never adds polls or
  * retries and never changes the command/response policy. */
 int sd_open_hc_traced(struct sd_card *card, const struct sd_io *io, uint32_t sectors,
+    uint32_t budget, struct sd_trace_log *trace);
+/* As above, but require the SDHC/SDXC CSD v2 capacity to equal the plan. */
+int sd_open_hc_verified(struct sd_card *card, const struct sd_io *io, uint32_t sectors,
+    uint32_t budget, struct sd_trace_log *trace);
+/* Discover the nonzero capacity via CSD v2; reject geometry above UINT32_MAX. */
+int sd_open_hc_discover(struct sd_card *card, const struct sd_io *io,
     uint32_t budget, struct sd_trace_log *trace);
 int sd_read_sector_traced(struct sd_card *card, uint32_t lba, uint8_t *dst,
     uint32_t budget, struct sd_trace_log *trace);

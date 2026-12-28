@@ -18,7 +18,7 @@ target_include_directories(betterm1_bsp PUBLIC
 if(PROJECT_IS_TOP_LEVEL)
   include(CTest)
   if(BUILD_TESTING)
-    foreach(test sdhost_model sd_poll sd_window dma_model mmio cpu timer m1_sd_probe m1_sd_owner)
+    foreach(test sdhost_model sd_poll sd_write sd_window dma_model mmio cpu timer m1_sd_probe m1_sd_owner)
       add_executable(test_${test} tests/test_${test}.c)
       target_include_directories(test_${test} PRIVATE bsp/sd/model)
       target_link_libraries(test_${test} PRIVATE BetterM1::BSP)

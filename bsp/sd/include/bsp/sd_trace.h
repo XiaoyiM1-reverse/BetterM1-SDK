@@ -26,7 +26,8 @@ enum sd_trace_kind {
     SD_TRACE_READ_BEGIN = 2,
     SD_TRACE_WAIT = 3,
     SD_TRACE_COMMAND = 4,
-    SD_TRACE_DATA = 5
+    SD_TRACE_DATA = 5,
+    SD_TRACE_CSD = 6 /* CMD9; response/status = raw SDHCI RESP1/RESP3 */
 };
 
 struct sd_trace_event {
