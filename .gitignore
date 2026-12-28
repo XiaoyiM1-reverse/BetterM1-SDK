@@ -1,0 +1,11 @@
+/build*/
+/out/
+/.vs/
+__pycache__/
+*.o
+*.obj
+*.a
+*.lib
+*.exe
+*.bin
+*.BIN

@@ -1,0 +1,58 @@
+# CPU · 程序状态与写缓冲器
+
+## 1 功能与适用条件
+
+公共头文件：[core/m1_cpu.h](../core/include/core/m1_cpu.h)。目标代码采用 GCC `-mcpu=arm926ej-s -marm`，指令集 ARMv5TEJ。`M1_CPU_HAS_ARM_ACCESS=1` 表示已编译寄存器访问接口，不表示运行时具有特权。主机及 Thumb 构建仅提供字段解码。
+
+指令依据：Arm《ARM Architecture Reference Manual》DDI 0100（PSR、MRS/MSR）及《ARM926EJ-S Technical Reference Manual》DDI 0198（CP15 Register 7）。此处描述目标架构，不据此认定板上内核修订号。
+
+## 2 寄存器描述
+
+### 2.1 CPSR — 当前程序状态寄存器
+
+32 位内核寄存器，无 MMIO 地址。读指令 `MRS Rd, CPSR`；写指令 `MSR CPSR_c, Rm`，要求特权模式。下表访问属性为 SDK 的使用约定。应用入口继承上级状态，不假设复位值。
+
+| 位 | 名称 | 访问 | 功能 |
+|---|---|---|---|
+| 31:8 | 高位域 | 保持 | 包括条件码；本接口不修改 |
+| 7 | I | R/W | 1 屏蔽 IRQ，0 允许响应 |
+| 6 | F | R/W | 1 屏蔽 FIQ，0 允许响应 |
+| 5 | T | 保持 | 0 ARM，1 Thumb（J=0 时） |
+| 4:0 | M | R | `10h` USR、`11h` FIQ、`12h` IRQ、`13h` SVC、`17h` ABT、`1Bh` UND、`1Fh` SYS |
+
+`m1_cpu_mode(cpsr)` 原样返回 M，保留编码不映射为合法模式。`m1_cpu_irq_mask(cpsr)` 返回 `cpsr & 0xC0`，1 表示屏蔽，不表示中断挂起。
+
+### 2.2 CP15 c7 — 排空写缓冲器
+
+| 操作 | 编码 | 输入 | 访问 |
+|---|---|---|---|
+| Drain write buffer | `MCR p15, 0, Rd, c7, c10, 4` | Rd = 0 | 特权，命令写 |
+
+`m1_cpu_drain_write_buffer()` 排空 CPU 写缓冲器。该命令不清理 D-cache 脏行，不等待外设完成内部操作，也不确认 DMA 已经停止。
+
+## 3 编程顺序
+
+1. 通过 `uint32_t m1_cpu_read_cpsr(void)` 取得当前状态快照。只在已建立特权 ARM 执行环境后进入以下临界区。
+2. `uint32_t m1_cpu_irq_save(void)` 返回原 I/F 掩码，置 I、F 为 1。临界区从写入 CPSR 后开始，读写 CPSR 之间仍可能发生异常。
+3. 完成短时共享状态更新。若设备协议要求排空写缓冲器，显式调用排空命令。
+4. `void m1_cpu_irq_restore(uint32_t saved)` 以当前 CPSR 为基准，仅恢复保存的 I/F。嵌套调用按后进先出顺序配对，禁止跨任务、模式或异常返回复用掩码。
+
+```c
+#include "core/m1_cpu.h"
+
+#if M1_CPU_HAS_ARM_ACCESS
+static inline void count_event(volatile uint32_t *count)
+{
+    uint32_t saved = m1_cpu_irq_save();
+    ++*count;
+    m1_cpu_irq_restore(saved);
+}
+#endif
+```
+
+本例仅适用于同一 CPU 与其中断处理程序共享的 RAM 计数器。汇编 `memory` 约束限制编译器跨边界移动内存访问，不代替硬件同步。屏蔽期间不可等待需要 IRQ/FIQ 才能完成的事件；恢复后可能立即进入中断。
+
+## 4 验证范围
+
+- B618 实机入口快照 `0x60000013`，低八位 `0x13`：SVC，I/F 均清零。此为观测样本，不是复位值或接管条件。
+- [主机测试](../tests/test_cpu.c) 覆盖该样本及全部 256 种低八位组合，使用退出码而非 `assert`。ARM 交叉汇编核验指令生成；特权写入、异常时序与总线行为待实板验证。
