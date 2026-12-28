@@ -167,7 +167,8 @@ static bool stop(void *ctx, uint8_t ch)
     usb_model_fifo_t *f = &m->fifo[ch];
     ++f->stops;
     if (f->stop_blocked) return false;
-    if (f->phase == USB_RUNNING) release(f);
+    if (f->phase == USB_MAPPED) f->phase = USB_IDLE; /* no cache handoff yet */
+    else if (f->phase == USB_RUNNING) release(f);
     return true;
 }
 

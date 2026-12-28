@@ -284,7 +284,53 @@ static bool paused(void)
     return end();
 }
 
+/* Inject a bad address after the model has acquired the CPU slot. */
+static uint32_t bad_bus;
+static bool bad_map(void *ctx, uint8_t ch, uint8_t *slot, uint32_t *bus)
+{
+    if (!m1_usb_model_io(ctx).map(ctx, ch, slot, bus)) return false;
+    *bus = bad_bus;
+    return true;
+}
+
+static bool rejected_mapping(void)
+{
+    uint8_t data[9] = {0};
+    CHECK(begin());
+    CHECK(m1_usb_open(&d, 2, M1_USB_BULK, 8));
+    usb_model_fifo_t *f = &m.fifo[1];
+    d.io.map = bad_map;
+    unsigned writes = m.writes;
+    bad_bus = 0x10001;
+    CHECK(!m1_usb_xfer(&d, 2, data, 9));
+    CHECK(f->stops == 1 && f->phase == USB_IDLE && !count);
+    bad_bus = UINT32_MAX - 31u; /* aligned, but the 64-byte slot wraps */
+    f->stop_blocked = true;
+    CHECK(!m1_usb_xfer(&d, 2, data, 9));
+    CHECK(f->stops == 2 && f->phase == USB_MAPPED);
+    CHECK(!m1_usb_xfer(&d, 2, data, 9) && !m1_usb_close(&d, 2));
+    f->stop_blocked = false;
+    CHECK(m1_usb_cancel(&d, 2) && f->phase == USB_IDLE);
+    CHECK(!count && !m.prepares && !m.invalidates && !f->starts && m.writes == writes);
+
+    /* A failed continuation owns a previously accepted request. */
+    d.io.map = m1_usb_model_io(&m).map;
+    CHECK(m1_usb_xfer(&d, 2, data, 9) && m1_usb_model_out(&m, 2, data, 8));
+    d.io.map = bad_map;
+    f->stop_blocked = true;
+    m1_usb_irq(&d);
+    CHECK(!count && f->phase == USB_MAPPED && !m1_usb_xfer(&d, 2, data, 1));
+    f->stop_blocked = false;
+    m1_usb_poll(&d);
+    CHECK(count == 1 && last.result == M1_USB_ERROR && last.actual == 8);
+    CHECK(f->phase == USB_IDLE && m.prepares == 1 && m.invalidates == 1 && f->starts == 1);
+    d.io.map = m1_usb_model_io(&m).map;
+    CHECK(m1_usb_xfer(&d, 2, data, 1));
+    return end();
+}
+
 int main(void)
 {
-    return registers() && control() && packets() && interrupts() && lifetime() && paused() ? 0 : 1;
+    return registers() && control() && packets() && interrupts() && lifetime() && paused() &&
+           rejected_mapping() ? 0 : 1;
 }

@@ -73,10 +73,13 @@ static bool stop(m1_usb_t *d, unsigned i, m1_usb_result_t result)
     c->stopping = true;
     c->stop_result = result;
     if (!d->io.stop(d->io.ctx, (uint8_t)i)) return false;
-    uint32_t mask = M1_USB_DONE(i) | M1_USB_ERR(i);
-    uint32_t pending = rd(d, M1_USB_DISGR3) & mask;
-    if (pending) wr(d, M1_USB_DISGR3, pending);
-    release_slot(d, i);
+    /* Zero tag denotes a rejected mapping: no cache handoff or START. */
+    if (c->tag) {
+        uint32_t mask = M1_USB_DONE(i) | M1_USB_ERR(i);
+        uint32_t pending = rd(d, M1_USB_DISGR3) & mask;
+        if (pending) wr(d, M1_USB_DISGR3, pending);
+        release_slot(d, i);
+    }
     c->busy = c->stopping = false;
     c->buffer = NULL;
     return true;
@@ -204,8 +207,16 @@ static bool start_packet(m1_usb_t *d, unsigned i)
     m1_usb_channel_t *c = &d->channels[i];
     uint8_t *bounce = slot(d, i);
     uint32_t bus;
-    if (!d->io.map(d->io.ctx, (uint8_t)i, bounce, &bus) ||
-        (bus & 31u) || bus > UINT32_MAX - (M1_USB_MPS - 1u)) return false;
+    if (!d->io.map(d->io.ctx, (uint8_t)i, bounce, &bus)) return false;
+    if ((bus & 31u) || bus > UINT32_MAX - (M1_USB_MPS - 1u)) {
+        /* A first packet rejected synchronously has no completion event.
+         * For an accepted transfer, defer its error until stop succeeds. */
+        m1_usb_result_t result = c->busy ? M1_USB_ERROR : M1_USB_OK;
+        c->tag = 0;
+        c->busy = true;
+        stop(d, i, result);
+        return false;
+    }
     bool in = (c->ep & EP_IN) != 0;
     uint16_t left = c->total - c->actual;
     c->packet = left > c->mps ? c->mps : (uint8_t)left;
@@ -282,7 +293,7 @@ static void packet_event(m1_usb_t *d, unsigned i, uint32_t flags, bool isr)
     c->actual += (uint16_t)actual;
     if (c->actual == c->total || actual < c->packet) finish(d, i, M1_USB_OK, isr);
     else if (d->suspended) c->deferred = true;
-    else if (!start_packet(d, i)) finish(d, i, M1_USB_ERROR, isr);
+    else if (!start_packet(d, i) && !c->stopping) finish(d, i, M1_USB_ERROR, isr);
 }
 
 static void suspend_bus(m1_usb_t *d, bool suspended, bool isr)
@@ -302,7 +313,7 @@ static void suspend_bus(m1_usb_t *d, bool suspended, bool isr)
         c->started += now - d->suspended_at;
         if (!c->deferred) continue;
         c->deferred = false;
-        if (!start_packet(d, i)) finish(d, i, M1_USB_ERROR, isr);
+        if (!start_packet(d, i) && !c->stopping) finish(d, i, M1_USB_ERROR, isr);
     }
 }
 
