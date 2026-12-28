@@ -48,3 +48,7 @@ SDK 读取接口：`m1_dma1_read_status(mapped_base)` 读取一次通道窗口�
 DMA1_CTL[1] 置位、通道可用、收到末段通知都不能单独证明总线已静默。移交前应由原控制方阻止新请求、确认在途传输及回调结束并协调中断归属。不要恢复提交寄存器快照。SD PIO 只做前置检查，详见 [SD 交接条件](M1_SD.md)。
 
 [离线模型](../bsp/sd/model/dma_model.h) 仅描述 DMA1 软件分支，不模拟数据搬运、总线时序、硬件中断产生或 RTOS 调度。
+
+待续长度归零可能表示下一段刚提交。通道通知、外设回调和释放操作分别判定。USB 使用不同编程窗口；DMA1 状态不代表全机 DMA 状态。可用位的实机反例见 [DMA-01](M1_EVIDENCE.md#dma-01)。
+
+SD Host 主中断与 DMA1 中断源独立。在已核对的原厂路径，SD ISR 在每批处理后复查 `SIGNAL & STATUS`；禁止该信号可能退出循环而不清除 `STATUS`。内层处理完成、ISR 返回、DMA 回调结束和卡释放写忙分别判定。参见 [IRQ-01](M1_EVIDENCE.md#irq-01)和 [SD 所有权](M1_SD_OWNER.md)。

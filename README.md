@@ -4,6 +4,8 @@
 
 参考手册：[CPU](docs/M1_CPU.md) · [MMIO](docs/M1_MMIO.md) · [Timer](docs/M1_TIMER.md) · [DMA](docs/M1_DMA.md) · [SD](docs/M1_SD.md)。[RAM 入口示例](examples/hello_world/README.md) 单独交叉链接，不参与默认主机构建。
 
+板级参考：[GPIO 与引脚复用](docs/M1_GPIO_PINMUX.md) · [电源管理](docs/M1_POWER.md) · [时钟与复位](docs/M1_CLOCK_RESET.md) · [看门狗与复位诊断](docs/M1_WATCHDOG.md) · [证据索引](docs/M1_EVIDENCE.md)。文档中的暂定字段不代表 SDK 已实现相应驱动。
+
 [SDK 目录与发展规划](docs/SDK_STRUCTURE.md) 说明现有模块、未来目录布局和新增代码的归属。
 
 **参与开发：** 从[贡献指南](CONTRIBUTING.md)开始。SDK 可单独构建和测试，不需要相机、原厂镜像或 YILoader。
