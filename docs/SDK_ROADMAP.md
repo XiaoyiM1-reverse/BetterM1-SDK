@@ -1,34 +1,36 @@
 # BetterM1-SDK 组件选型、开发路线与资源预算
 
-本文是组件规划，不是已移植清单。SDK 面向 ARM926EJ-S，优先保持裸机构建并解决 M1 特有的硬件问题。现有 [SD 单扇区探针](SD_PROBE.md) 和 [独占准入接口](M1_SD_OWNER.md) 已有主机模型测试；实板独占后端尚未实现。
+SDK 面向 ARM926EJ-S，默认采用裸机架构。本文区分现有接口、后续验收要求和候选组件。构建目标与依赖关系见[目录规范](SDK_STRUCTURE.md)。
 
 ## 1. 边界与开发方式
 
-保留原厂共存扩展、独立运行固件两条路径，共享 SDK，不共享硬件所有权假设。原厂入口、保存报告等版本相关适配留在实验工程。SDK 的板级实现、通用驱动、第三方适配分别放在 `bsp/`、`drivers/`、`middleware/`，见[目录规范](SDK_STRUCTURE.md)。核心库不强依赖文件系统、USB、GUI 或 RTOS。
+原厂共存与独立运行共用 SDK，分别定义 RAM、外设和中断的所有权。宿主版本适配、启动交接与应用策略由调用方负责。板级库不依赖文件系统、USB、GUI 或 RTOS。
 
-单人阶段采用规格驱动的独立实现，不要求分组。每个模块随手记录公开规范及版本、实验编号、观测值与未知项、实现来源、测试结果。参考手册描述硬件约束而非原厂实现；保留实测与推断的区别。后期按模块审查、拆分，必要时按审过的规格独立重写。事后移动文件不等于开发时已经隔离。
+模块规格应列出公开参考版本、接口约束、适用配置、未知项与验收条件。主机模型、交叉链接和硬件验收分别评估；外设归属未确定时保持禁用。
 
 第三方源码尽量原样保留，固定版本、来源、校验值、许可、补丁和启用配置。按实际纳入的子目录核查分发条件。架构参考不等于源码依赖，主机工具不进入相机镜像。
 
 ## 2. 开发路线与验收条件
 
-2026-12-29：Lab2-C RW5 在已初始化卡上通过一次 [PIO 单扇区读写、读回与恢复](../bsp/sd/README.md)。这是 HOSTED 共存路径，独占交接、冷初始化与异常恢复仍需单独验收。下表字母是 SDK 组件阶段，不等于 Lab2 实验编号。
+### 现有组件
 
-### Lab2-D：存储接口与验收顺序
-
-| 阶段 | 实现与验证 |
+| 组件 | 支持范围与限制 |
 |---|---|
-| D1 通用块设备与 FatFs 适配 | 提供多扇区读写、同步、状态和容量。先循环 CMD17/CMD24，验证不同 LBA、跨扇区完整性、范围溢出、部分失败、超时和恢复，记录吞吐与 CPU 忙时。FatFs 的 `diskio` 作为独立适配层，核心 SDK 不引用 FatFs 类型。 |
-| D2 FatFs 文件访问 | 固定上游版本与许可，先在虚拟盘测试完整读写，再实机 FAT32 短名只读挂载，覆盖目录、定位、碎片、跨簇、EOF、坏链和拔卡。确认卷独占后才验证创建、写入、同步、关闭及重挂载读回。RW5 写预留数据区不等于可与原厂同时修改 FAT。 |
-| D3 性能优化 | 以 D1 为基线，按需评估 CMD18/CMD25、CMD12 停止与异常恢复，再评估外部 DMA1。比较吞吐、首块延迟、CPU 忙时、非对齐缓冲和错误率；明确缓存、取消和 IRQ 归属，确认 DMA 停止后才能回退 PIO。保留 PIO，4-bit 与提速另验。 |
+| BSP 与 Storage | [SD 轮询](M1_SD.md)、[单扇区探针](SD_PROBE.md)、[独占准入接口](M1_SD_OWNER.md)及块设备读写、同步、状态和容量。连续扇区请求与原生多块命令是不同能力。实板独占后端尚未实现。 |
+| [FatFs](../middleware/fatfs/README.md) | R0.16，单盘、512 B 扇区、32 位 LBA、8.3 短名。默认编译读写接口；引导配置可用 `BETTERM1_FATFS_READONLY=ON` 移除写接口。构建选项不授予卷写权限。 |
+| [ELF](../middleware/elf/README.md) | 小端 ARM ELF32、EABI5、`ET_EXEC`。校验整文件 CRC-32、地址窗口、别名、保留区、段重叠与入口。上限为 32 MiB 输入、32 个程序头、16 个非空加载段。仅向调用方提供的隔离 RAM 复制并补零，不执行入口。CRC 用于检测损坏，不验证来源。 |
+| [Log](../services/log/README.md) | 单生产者、非阻塞字节写入，默认 256 B 环形缓冲，可用 255 B。空间不足时整次丢弃并计数。主循环排空，调用方负责并发串行化。EasyLogger 为独立可选格式化层，ARM 版本需要 libc。 |
 
-`disk_initialize` / `disk_status` 区分已借用和冷初始化；`disk_read` / `disk_write` 处理连续扇区请求；`disk_ioctl` 按配置实现 `CTRL_SYNC`、容量、512 B 扇区和擦除块参数。同步须确认写完成，未知参数不伪造；首版关 TRIM，时间戳按 RTC 配置选取。实机写入只限明确归属的测试区。
+### 存储与装载要求
 
-**D1 后并行推进 BOOT-05A 与 D2。** 固定 LBA 直接使用块设备，文件路径经 FatFs → diskio → 块设备；两者共用 ELF32 加载器。P1 不等待 FatFs 或 DMA。CHAINLOAD 和 NATIVE 以同一 `MAIN.ELF` 为源，官方 IPL 路径需 PC 离线转换。详见 [YILoader 启动契约](https://github.com/XiaoyiM1-reverse/YILoader/blob/main/docs/MAIN-ELF.md)。
+1. **块设备。** 以 CMD17/CMD24 轮询为基线，检查 LBA 溢出、跨扇区完整性、部分失败、超时与恢复。区分借用已初始化设备和冷初始化。`CTRL_SYNC` 成功须表示写入已完成。
+2. **文件系统。** `diskio` 独立于核心库。先验证只读挂载、目录、定位与异常介质，再在卷独占条件下验证创建、写入、同步、关闭与重挂载读回。原始扇区可写不代表可与宿主共享 FAT 写访问。
+3. **装载。** 固定 LBA 通过 `yi_elf_lba_reader` 读取；文件路径由调用方通过 FatFs 提供精确读取回调。两者共用 `yi_elf_plan` 和 `yi_elf_load`。输入在调用期间保持稳定，装载失败时丢弃输出。目标内存规划、缓存维护和 CPU 交接由启动程序负责。
+4. **性能。** 按需评估 CMD18/CMD25、CMD12 停止与故障恢复，再评估外部 DMA1。比较吞吐、首块延迟、CPU 忙时、非对齐缓冲和错误率。确认 DMA 停止后方可回退 PIO；4 位总线与时钟提速分别验收。
 
-### SDK 组件阶段
+### 平台与后续组件验收
 
-| 阶段 | 范围 | 进入下一步的证据 |
+| 阶段 | 范围 | 验收条件 |
 |---|---|---|
 | A 平台与交接 | 明确可用 RAM、栈与异常路径、时钟、真实计时、IRQ、缓存、DMA 一致性和外设归属 | 验证内存分区和有界等待；访问外设前验证独占交接，归属未知时只做离线测试 |
 | B 只读存储 | 复用[现有 SD 轮询基础](M1_SD.md)，块设备 → diskio → FatFs；先 FAT32、单文件、短名 | 先镜像后实卡；核对跨簇、碎片、EOF、坏链、拔卡、超时和内容摘要，确认零写入 |
@@ -42,11 +44,11 @@
 |---|---|---|
 | 内核与 BSP | ARM 公开手册，独立实现启动、CP15、Cache/MMU、异常、时钟、IRQ、Timer、GPIO、PinMUX、DMA | U-Boot、Linux ARM/MMC、XBoot、NuttX、Zephyr 参考分层；CMSIS 只参考接口风格，不套用 Cortex-M 外设 |
 | 存储 | [FatFs](https://elm-chan.org/fsw/ff/) 同一源码分只读引导与完整应用配置 | 空间确实不足再评估 Petit FatFs；littlefs 仅供可能的内部 Flash 配置区，不替代相机卡格式 |
-| USB | [TinyUSB](https://github.com/hathach/tinyusb) 与 [CherryUSB](https://github.com/cherry-embedded/CherryUSB) 同配置择一 | 先核控制器 IP、PHY、端点、DCD、DMA 对齐及缓存，再比大小。USBX 备用；MSC、HID、Vendor、DFU、UVC、音频逐项启用。PTP/MTP 单独评估；PC 端 libusb、libgphoto2 |
+| USB | [TinyUSB](https://github.com/hathach/tinyusb) 与 [CherryUSB](https://github.com/cherry-embedded/CherryUSB) 同配置择一 | 按 [DCD 移植要求](USB_DCD.md)核对 IP、PHY、端点、DMA 和缓存。USBX 备用；MSC、HID、Vendor、DFU、UVC、音频逐项启用。PTP/MTP 单独评估；主机端 libusb、libgphoto2 |
 | 调度 | 裸机优先，保留 OS 抽象 | FreeRTOS Kernel、RT-Thread、ThreadX 比较 ARMv5 移植、异常返回、节拍及任务栈；NuttX 作完整系统备选 |
 | 显示 | [LVGL](https://github.com/lvgl/lvgl) 局部刷新、裁剪字体，优先独立 OSD 层 | 先确认硬件图层；FreeType、ThorVG 按需，Nuklear 备用，Dear ImGui 偏主机调试。实时视频避免经 GUI 全帧复制 |
 | 图像 | 硬件 JPEG 优先，TJpgDec 缩略图，libjpeg-turbo 备选 | ARM9 无 NEON，实测吞吐；LibRaw、RawSpeed、ExifTool、Exiv2、OpenCV、darktable、RawTherapee 主要用于 PC 验证 |
-| 诊断与工具 | nanoprintf、固定环形日志，按需 letter-shell、EasyLogger | RTT 参考日志机制；保留 CTest，按需 Unity/Ceedling、Kconfiglib、Doxygen、Sphinx |
+| 诊断与工具 | `BetterM1::Log`，按需启用 `BetterM1::EasyLogger` | nanoprintf 为精简格式化候选；命令行可评估 letter-shell。保留 CTest，按需评估 Unity/Ceedling、Kconfiglib、Doxygen、Sphinx |
 
 相机架构参考：Magic Lantern、CHDK 看原厂共存与模块接口；OpenIPC 看板级和传感器管理；OpenMV、libcamera 看相机 API 与管线；AXIOM 看成像系统；gPhoto、Sony-PMCA-RE 看主机工具分层。均非默认引入项。
 

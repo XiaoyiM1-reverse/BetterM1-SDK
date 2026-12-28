@@ -1,8 +1,10 @@
 # BetterM1 SDK · 开发预览
 
-面向 M1 的 C11 板级支持库。提供 ARM 内核操作、寄存器访问、计数与超时、DMA1 状态读取、SDHC 单扇区轮询读写及交接检查。RW5 共存路径实测通过，独立冷初始化仍待验证；本库不是可刷写固件。
+面向小蚁 M1 的 C11 板级支持库，提供外设接口、[块设备抽象](bsp/sd/include/bsp/blockdev.h)和 [FatFs R0.16 适配](middleware/fatfs/README.md)。库本身不含完整冷启动流程。集成方负责确认设备所有权、时钟和供电状态，写入功能需单独评估。
 
-[三仓职责与依赖决策](docs/REPOSITORIES.md) · [产品固件](https://github.com/XiaoyiM1-reverse/BetterM1-Firmware) · [开发加载器](https://github.com/XiaoyiM1-reverse/YILoader)。消费者通过 CMake `BetterM1::BSP` 链接。主机有 C11 编译器和 Ninja 时（Windows 使用 VS 开发者终端）：
+`BetterM1::Storage` 链接 BSP；启用 `BETTERM1_FATFS=ON` 提供 `BetterM1::FatFs`，只读配置另设 `BETTERM1_FATFS_READONLY=ON`。
+
+[四仓职责与依赖决策](docs/REPOSITORIES.md) · [产品固件](https://github.com/XiaoyiM1-reverse/BetterM1-Firmware) · [开发加载器](https://github.com/XiaoyiM1-reverse/YILoader)。消费者通过 CMake `BetterM1::BSP` 链接。主机有 C11 编译器和 Ninja 时（Windows 使用 VS 开发者终端）：
 
 ```sh
 cmake --preset host-debug
@@ -10,15 +12,17 @@ cmake --build --preset host-debug
 ctest --preset host-debug
 ```
 
+`BETTERM1_ELF` 与 `BETTERM1_LOG` 分别导出 [BetterM1::ELF](middleware/elf/README.md) 和 [BetterM1::Log](services/log/README.md)，独立构建默认开启。主机可额外启用 `BETTERM1_LOG_HOST_EASYLOGGER`。另见 [USB DCD 选型](docs/USB_DCD.md)。
+
 参考手册：[CPU](docs/M1_CPU.md) · [MMIO](docs/M1_MMIO.md) · [Timer](docs/M1_TIMER.md) · [DMA](docs/M1_DMA.md) · [SD](docs/M1_SD.md)。[RAM 入口示例](examples/hello_world/README.md) 单独交叉链接，不参与默认主机构建。
 
-板级参考：[GPIO 与引脚复用](docs/M1_GPIO_PINMUX.md) · [电源管理](docs/M1_POWER.md) · [时钟与复位](docs/M1_CLOCK_RESET.md) · [看门狗与复位诊断](docs/M1_WATCHDOG.md) · [证据索引](docs/M1_EVIDENCE.md)。文档中的暂定字段不代表 SDK 已实现相应驱动。
+板级参考：[GPIO 与引脚复用](docs/M1_GPIO_PINMUX.md) · [电源管理](docs/M1_POWER.md) · [时钟与复位](docs/M1_CLOCK_RESET.md) · [看门狗与复位诊断](docs/M1_WATCHDOG.md)。参考手册中未确认的字段不构成寄存器写入规范。
 
 [SDK 目录与发展规划](docs/SDK_STRUCTURE.md) 说明现有模块、未来目录布局和新增代码的归属。
 
 **参与开发：** 从[贡献指南](CONTRIBUTING.md)开始。SDK 可单独构建和测试，不需要相机、原厂镜像或 YILoader。
 
-[单扇区交接与验收接口](docs/SD_PROBE.md)：提供固定容量轨迹和可整体保存的单扇区结果；已通过主机模型测试，尚缺经实板验证的独占访问实现。
+[单扇区诊断接口](docs/SD_PROBE.md)：提供有界事件记录和单扇区结果；调用方须先取得控制器独占访问权。
 
 [DMA 外设参考手册](docs/M1_DMA.md) 列出通道窗口及 DMA1 读写语义。[DMA 事件模型测试](tests/test_dma_model.c) 只验证软件通知顺序，不驱动硬件。
 

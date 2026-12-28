@@ -1,0 +1,4 @@
+# Keep the shipped bytes (including upstream line endings) in Git and checkouts.
+LICENSE.txt -text
+ffconf.upstream.txt -text
+source/** -text

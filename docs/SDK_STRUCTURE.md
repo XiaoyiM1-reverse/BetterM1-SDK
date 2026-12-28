@@ -1,63 +1,47 @@
-# BetterM1 SDK 目录与发展规划
+# BetterM1 SDK 目录与构建目标
 
-SDK 是独立开发、构建、测试和发布的仓库。应用和实验工程引用 SDK，SDK 不依赖这些工程。正式实现只在 SDK 中维护一份。
-
-新增组件前查阅[组件选型、开发路线与存储/RAM 预算](SDK_ROADMAP.md)。候选库不属于当前构建依赖。
+SDK 独立构建、测试和发布。应用通过公共头文件和 CMake 目标接入，宿主适配、镜像来源与启动策略由应用负责。构建步骤见[仓库首页](../README.md)，组件选型与增量预算见[开发路线](SDK_ROADMAP.md)。
 
 ## 当前结构
 
-- [core/include/core/](../core/include/core/)：ARM 内核操作。公共引用形式为 `#include <core/m1_cpu.h>`，不依赖板级地址。
-- [MMIO](M1_MMIO.md) 与 DMA1 只读状态访问为头内联实现，保留 SD 源文件单独编译能力。[Timer](M1_TIMER.md) 实现在 [bsp/timer/](../bsp/timer/)，计数源由调用者提供。主机已验证访问偏移、字段与回绕算法，未验证硬件时钟。
-- [startup/](../startup/)、[linker/](../linker/) 与 [hello_world](../examples/hello_world/)：通过 ARM926EJ-S 无运行库交叉链接，仅使用测试 RAM 布局，未实板启动。
+[顶层构建配置](../CMakeLists.txt)始终提供 BSP 和 Storage。FatFs、ELF 和 Log 在独立顶层构建时默认开启，作为子目录引入时默认关闭。EasyLogger 格式化层默认关闭。
 
-- [BSP](../bsp/README.md)：按外设分类。通用的 MMIO 与 DMA1 定义留在 [bsp/include/bsp/](../bsp/include/bsp/)，[Timer](../bsp/timer/) 单列；[SD 子树](../bsp/sd/README.md) 集中放置板级适配、协议、探针、证据 API，以及主机的控制器/窗口/DMA 模型。SD 的公共头位于 [bsp/sd/include/bsp/](../bsp/sd/include/bsp/)，模型位于 [bsp/sd/model/](../bsp/sd/model/)，不链接进正式库。
-- [tests/](../tests/)：控制器模型、轮询故障和[访问窗口判读](../tests/test_sd_window.c)测试。主机测试与独立实板验收分开记录。
-- [docs/](./)：[SD 外设参考手册](M1_SD.md)、[DMA 外设参考手册](M1_DMA.md) 和 [配置与接口约定](m1_sd_config.md)。
-- [CMakeLists.txt](../CMakeLists.txt)：定义 `BetterM1::BSP` 和独立测试。构建及接入方法见[仓库首页](../README.md)。
+| CMake 目标 | 目录 | 启用条件与依赖 |
+|---|---|---|
+| `BetterM1::BSP` | [bsp/](../bsp/README.md)、[core/](../core/include/core/) | 基础库，提供 CPU、MMIO、Timer 和 SD 接口 |
+| `BetterM1::Storage` | [bsp/sd/](../bsp/sd/README.md) | 块设备层，公开依赖 `BetterM1::BSP` |
+| `BetterM1::FatFs` | [middleware/fatfs/](../middleware/fatfs/README.md) | `BETTERM1_FATFS`；通过 `diskio` 访问 Storage。`BETTERM1_FATFS_READONLY=ON` 同时移除 FatFs 写接口与 `disk_write` |
+| `BetterM1::ELF` | [middleware/elf/](../middleware/elf/README.md) | `BETTERM1_ELF`；独立的 ELF32 校验与隔离装载库，不依赖 BSP、FatFs 或 libc |
+| `BetterM1::Log` | [services/log/](../services/log/README.md) | `BETTERM1_LOG`；固定容量 RAM 字节队列，无动态分配或 libc 依赖 |
+| `BetterM1::EasyLogger` | [services/log/](../services/log/)、[third_party/easylogger/](../third_party/easylogger/) | 需开启 Log。原生构建使用 `BETTERM1_LOG_HOST_EASYLOGGER`，交叉构建使用 `BETTERM1_LOG_ARM_EASYLOGGER`；ARM 最终链接需提供 libc |
 
-## 目标目录树
+### 平台层
 
-下图是规划，不是已交付功能清单。SD 已归入 `bsp/sd/`；其余目录在有对应实现、示例或文档时再创建。
+- [core/include/core/](../core/include/core/)：ARM 内核操作，使用 `#include <core/m1_cpu.h>`，不依赖板级地址。
+- [bsp/include/bsp/](../bsp/include/bsp/)：[MMIO](M1_MMIO.md) 与 [DMA1](M1_DMA.md) 只读状态访问采用头文件内联实现。[Timer](M1_TIMER.md) 位于 [bsp/timer/](../bsp/timer/)，计数源由调用方提供，实际时钟频率需由平台确认。
+- [bsp/sd/](../bsp/sd/README.md)：SD 主机、轮询传输、探针、独占准入与块设备。公共头位于 [include/bsp/](../bsp/sd/include/bsp/)。[控制器、访问窗口与 DMA 模型](../bsp/sd/model/)仅用于主机测试，不链接进目标库。
+- [startup/](../startup/)、[linker/](../linker/) 与 [hello_world](../examples/hello_world/)：提供 ARM926EJ-S 裸机启动与链接示例。示例 RAM 布局仅供交叉链接，不定义实板可用地址范围。
 
-```text
-BetterM1-SDK/
-├── bsp/                     M1 板级支持
-│   ├── include/bsp/         对外头文件与板级配置
-│   ├── clock/               时钟与分频
-│   ├── gpio/                引脚复用与 GPIO
-│   ├── uart/                串口
-│   ├── timer/               定时器
-│   ├── dma/                 DMA 控制器与通道
-│   ├── sd/                  SD 主机与板级适配（src/、include/bsp/、model/）
-│   ├── lcd/                 显示屏
-│   ├── keys/                按键
-│   ├── power/               电源管理
-│   └── sensor/              图像传感器
-├── core/                    CPU、异常、中断与缓存
-├── startup/                 启动入口与运行环境初始化
-├── drivers/                 不依赖 M1 板级地址的通用驱动
-├── middleware/              文件系统等中间件
-├── third_party/             固定版本的第三方源码与许可；移植层放 middleware/
-├── linker/                  目标内存布局与链接脚本
-├── cmake/                   ARM 交叉编译工具链配置
-├── tools/                   面向 SDK 用户的开发工具
-├── examples/                可独立构建的示例
-│   ├── hello_world/         最小应用
-│   ├── led_blink/           指示灯控制
-│   ├── sd_read/             SD 卡读取
-│   └── lcd_test/            屏幕显示
-├── templates/               新项目模板
-├── tests/                   单元测试与硬件测试
-├── docs/                    接口、硬件参考与开发教程
-├── CMakeLists.txt           统一构建入口
-├── CHANGELOG.md             发布记录与兼容性变更
-├── LICENSE                  选定许可后加入
-└── README.md                项目入口与快速上手
-```
+### 中间件与服务
+
+- **文件系统。** [FatFs 上游源码](../third_party/fatfs/)与 SDK 适配层分离。调用方负责绑定块设备、挂载、同步与卸载，设备生命周期须覆盖所有挂载对象。底层端口参数见 [SD 配置与接口约定](m1_sd_config.md)。
+- **ELF。** [elf_loader.h](../middleware/elf/elf_loader.h) 提供 `yi_elf_plan`、`yi_elf_load` 和固定 LBA 读取适配器。调用方提供稳定的读取接口、预期 CRC-32、地址映射和隔离 RAM；库不执行入口或接管硬件。
+- **Log。** [betterm1/log.h](../services/log/include/betterm1/log.h) 提供初始化、非阻塞写入、排空和丢弃计数。主循环调用 `betterm1_log_drain()` 向回调输出字节。回调不得重入，调用方须串行化并发访问。格式化与日志传输可独立配置。
+
+### 测试与文档
+
+[tests/](../tests/) 包含平台、块设备和文件系统测试。ELF 和 Log 的测试随组件维护。原生构建启用 `BUILD_TESTING` 后通过 CTest 运行；交叉编译不运行主机测试。硬件验收需另行确认板型、资源归属、前置条件与通过标准。
+
+[docs/](./) 收录外设参考、接口约束与规划。可从 [SD 主机](M1_SD.md)、[DMA](M1_DMA.md) 和 [CPU](M1_CPU.md) 查阅平台要求。
 
 ## 新增模块的归属与验收
 
-1. **区分板级实现与通用逻辑。** 依赖 M1 寄存器、时钟或引脚的代码放在 `bsp/`。可跨板复用的协议逻辑放在 `drivers/`，通过接口访问板级资源。示例只调用公开接口，不复制驱动源码。
-2. **保持 SDK 独立。** SDK 提供公共 API、驱动实现、接口说明、硬件参考和离线测试。安装所需工具链后，开发者只需克隆本仓库即可构建并运行主机测试，无需额外的固件或实验数据。
-3. **保持接入兼容。** 拆分目录时同步更新 CMake 源文件列表、测试和文档。优先保持 `BetterM1::BSP` 及 `#include "bsp/..."` 不变；若需要破坏兼容性，给出迁移说明。
-4. **分别验证主机与硬件。** 默认测试可在没有相机的环境运行。硬件测试需显式启用并注明板型、前置条件与通过标准。模块落地后更新本页的当前结构，分别标注模拟验证和实板验收结果。
+| 模块 | 目录约定 |
+|---|---|
+| CPU 与板级支持 | 架构相关操作置于 `core/`；依赖 M1 寄存器、时钟或引脚的实现按外设划分至 `bsp/` |
+| 通用驱动 | 可跨板复用的驱动规划置于 `drivers/`，通过接口访问平台资源 |
+| 中间件与服务 | 文件系统、镜像解析和协议栈适配置于 `middleware/`；日志等公共服务置于 `services/` |
+| 第三方源码 | `third_party/` 保留固定版本、来源和许可，SDK 适配代码与上游源码分离 |
+| 示例与工具 | `examples/` 只调用公共接口；主机开发工具规划置于 `tools/`，不进入设备镜像 |
+
+新增组件时同步更新 CMake 目标、公开头文件、主机测试与文档。保持 `BetterM1::BSP` 及 `#include <bsp/...>` 接入方式稳定；如需破坏兼容性，应提供迁移说明。默认主机测试不依赖相机、外部固件或其他工程。
