@@ -35,19 +35,27 @@ size_t betterm1_log_write(const void *data, size_t size) {
     return size;
 }
 
+size_t betterm1_log_try_drain(betterm1_log_try_sink_fn sink, void *ctx, size_t budget) {
+    const size_t start = log_tail, end = log_head;
+    if (!sink || !budget || start == end) return 0u;
+    size_t n = end > start ? end - start : BETTERM1_LOG_CAPACITY - start;
+    if (n > budget) n = budget;
+    const size_t accepted = sink((const char *)&log_queue[start], n, ctx);
+    if (accepted > n) return 0u;
+    log_tail = start + accepted == BETTERM1_LOG_CAPACITY ? 0u : start + accepted;
+    return accepted;
+}
+
+static size_t forward_all(const char *data, size_t size, void *ctx) {
+    log_sink(data, size, ctx);
+    return size;
+}
+
 size_t betterm1_log_drain(void) {
-    size_t count = 0u;
-    if (log_sink == (betterm1_log_sink_fn)0) return 0u;
-    while (log_tail != log_head) {
-        size_t start = log_tail;
-        size_t end = log_head;
-        size_t n;
-        if (end > start) n = end - start;
-        else n = BETTERM1_LOG_CAPACITY - start;
-        log_sink((const char *)&log_queue[start], n, log_ctx);
-        log_tail = (start + n) % BETTERM1_LOG_CAPACITY;
+    size_t count = 0u, n;
+    if (!log_sink) return 0u;
+    while ((n = betterm1_log_try_drain(forward_all, log_ctx, BETTERM1_LOG_CAPACITY)) != 0u)
         count += n;
-    }
     return count;
 }
 
