@@ -8,6 +8,8 @@ add_library(betterm1_bsp STATIC
   bsp/sd/src/m1_sd_probe.c
   bsp/sd/src/m1_sd_owner.c
   bsp/watchdog/m1_watchdog.c
+  bsp/timer/m1_timer_channel.c
+  bsp/timer/m1_timer_source.c
   bsp/timer/m1_timer.c)
 add_library(BetterM1::BSP ALIAS betterm1_bsp)
 target_compile_features(betterm1_bsp PUBLIC c_std_11)
@@ -36,6 +38,9 @@ if(PROJECT_IS_TOP_LEVEL)
   include(CTest)
   if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
     add_subdirectory(bsp/watchdog/model)
+    add_executable(test_timer_source bsp/timer/tests/test_m1_timer.c)
+    target_link_libraries(test_timer_source PRIVATE BetterM1::BSP)
+    add_test(NAME timer_source COMMAND test_timer_source)
     add_executable(test_watchdog_status tests/test_watchdog_status.c)
     target_link_libraries(test_watchdog_status PRIVATE BetterM1::BSP)
     add_test(NAME watchdog_status COMMAND test_watchdog_status)
