@@ -6,6 +6,8 @@ SDK 面向 ARM926EJ-S，默认采用裸机架构。本文区分现有接口、�
 
 原厂共存与独立运行共用 SDK，分别定义 RAM、外设和中断的所有权。宿主版本适配、启动交接与应用策略由调用方负责。板级库不依赖文件系统、USB、GUI 或 RTOS。
 
+开发加载器使用 SDK 提供的轮询驱动和装载组件；正式固件优先将启动代码、运行期驱动、调度器及应用链接成一个 MAIN 镜像。SDK 不依赖加载器，也不要求独立初始化或运行时镜像。按实际引用区分一次性初始化、装载工作区与常驻资源；地址可达、可写不等于已获独占使用权。
+
 模块规格应列出公开参考版本、接口约束、适用配置、未知项与验收条件。主机模型、交叉链接和硬件验收分别评估；外设归属未确定时保持禁用。
 
 第三方源码尽量原样保留，固定版本、来源、校验值、许可、补丁和启用配置。按实际纳入的子目录核查分发条件。架构参考不等于源码依赖，主机工具不进入相机镜像。
@@ -44,8 +46,8 @@ SDK 面向 ARM926EJ-S，默认采用裸机架构。本文区分现有接口、�
 |---|---|---|
 | 内核与 BSP | ARM 公开手册，独立实现启动、CP15、Cache/MMU、异常、时钟、IRQ、Timer、GPIO、PinMUX、DMA | U-Boot、Linux ARM/MMC、XBoot、NuttX、Zephyr 参考分层；CMSIS 只参考接口风格，不套用 Cortex-M 外设 |
 | 存储 | [FatFs](https://elm-chan.org/fsw/ff/) 同一源码分只读引导与完整应用配置 | 空间确实不足再评估 Petit FatFs；littlefs 仅供可能的内部 Flash 配置区，不替代相机卡格式 |
-| USB | [TinyUSB](https://github.com/hathach/tinyusb) 与 [CherryUSB](https://github.com/cherry-embedded/CherryUSB) 同配置择一 | 按 [DCD 移植要求](USB_DCD.md)核对 IP、PHY、端点、DMA 和缓存。USBX 备用；MSC、HID、Vendor、DFU、UVC、音频逐项启用。PTP/MTP 单独评估；主机端 libusb、libgphoto2 |
-| 调度 | 裸机优先，保留 OS 抽象 | FreeRTOS Kernel、RT-Thread、ThreadX 比较 ARMv5 移植、异常返回、节拍及任务栈；NuttX 作完整系统备选 |
+| USB | [TinyUSB CDC](../middleware/tinyusb/README.md) 已通过模型枚举、收发与重连 | 按 [DCD 移植要求](USB_DCD.md)核对真实 IP、PHY、IRQ、端点、DMA 和缓存。实机先验收 CDC 日志，再支持模块传输；MSC、UVC 等后置 |
+| 调度 | 裸机先启动，FreeRTOS Kernel 为正式 MAIN 的首选候选 | 自主 Timer、IRQ 及 ARM926 异常返回就绪后验证任务切换、节拍抢占和同步原语。只封装有跨环境需求的接口；托管时沿用宿主调度 |
 | 显示 | [LVGL](https://github.com/lvgl/lvgl) 局部刷新、裁剪字体，优先独立 OSD 层 | 先确认硬件图层；FreeType、ThorVG 按需，Nuklear 备用，Dear ImGui 偏主机调试。实时视频避免经 GUI 全帧复制 |
 | 图像 | 硬件 JPEG 优先，TJpgDec 缩略图，libjpeg-turbo 备选 | ARM9 无 NEON，实测吞吐；LibRaw、RawSpeed、ExifTool、Exiv2、OpenCV、darktable、RawTherapee 主要用于 PC 验证 |
 | 诊断与工具 | `BetterM1::Log`，按需启用 `BetterM1::EasyLogger` | nanoprintf 为精简格式化候选；命令行可评估 letter-shell。保留 CTest，按需评估 Unity/Ceedling、Kconfiglib、Doxygen、Sphinx |
