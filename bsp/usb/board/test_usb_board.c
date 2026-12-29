@@ -1,4 +1,5 @@
 #include "bsp/m1_usb_board.h"
+#include "bsp/m1_usb_session.h"
 #include "m1_usb_model.h"
 #include <stdio.h>
 
@@ -22,6 +23,13 @@ static int invalid(const m1_usb_board_evidence_t *e)
 
 int main(void)
 {
+    CHECK(m1_usb_session_next(1,1,9,9,10,10,1)==M1_USB_SERVICE);
+    CHECK(m1_usb_session_next(0,0,10,10,10,10,0)==M1_USB_ISOLATE);
+    CHECK(m1_usb_session_next(1,0,1,1,10,10,1)==M1_USB_END);
+    CHECK(m1_usb_session_next(1,1,10,9,10,10,1)==M1_USB_END);
+    CHECK(m1_usb_session_next(1,1,9,10,10,10,1)==M1_USB_END);
+    CHECK(m1_usb_session_next(1,1,0,0,10,10,0)==M1_USB_EXHAUSTED);
+    CHECK(m1_usb_session_next(1,1,0,0,0,10,1)==M1_USB_EXHAUSTED);
     m1_usb_board_evidence_t e = { UINT32_MAX, M1_USB_OWNER_EXCLUSIVE };
     CHECK(invalid(NULL));
     CHECK(invalid(&e));
