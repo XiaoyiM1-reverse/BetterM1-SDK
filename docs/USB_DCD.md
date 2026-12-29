@@ -1,6 +1,6 @@
 # M1 USB 设备控制器与 DCD 移植要求
 
-**状态：规划中。** SDK 尚未集成 USB 协议栈或 M1 设备控制器驱动（DCD）。首个目标是独立运行时的单实例 CDC ACM。原厂共存模式默认由宿主管理 USB，SDK 不接管控制器，也不改变 SD 卷的所有权。
+**适用范围：单实例设备端 CDC ACM。** [TinyUSB 适配](../middleware/tinyusb/README.md)使用注入式控制器接口，验证模型枚举、收发和重连；不提供真实 M1 控制器访问。原厂共存时，USB 与 SD 卷仍由宿主管理。
 
 DCD 负责端点、传输、设备状态和中断事件。USB 设备栈负责控制请求与类协议；应用负责数据消费和存储访问策略。
 
@@ -23,6 +23,7 @@ DCD 负责端点、传输、设备状态和中断事件。USB 设备栈负责控
 
 ### 编程模型差异
 
+- SDK 模型包含合成寄存器和事件位，地址与位定义仅在注入后端内有效。例如模型 `DISGR3` 错误位为 8–12，Faraday 参考布局为 16–20。这些差异需要板级适配和实测核对，不能通过替换基址消除。
 - [Linux v6.12 FOTG210 头文件](https://github.com/torvalds/linux/blob/adc218676eef25575469234709c2d87185ca223a/drivers/usb/fotg210/fotg210-udc.h)及[实现](https://github.com/torvalds/linux/blob/adc218676eef25575469234709c2d87185ca223a/drivers/usb/fotg210/fotg210-udc.c)使用 `0x1C0`、`0x1C8`、`0x1CC` 的单 DMA 接口，与按 FIFO 配置的 VDMA 接口不同。Faraday 参考头（GPL-2.0+）和 Linux 实现（GPL-2.0）仅作公开参考。
 - [DWC2](https://github.com/hathach/tinyusb/blob/dae3f9a366bfcddbf9dcf1b48d7500286a849539/src/portable/synopsys/dwc2/dwc2_type.h)使用 `DCFG` 和独立 IN/OUT 端点寄存器；[MUSB](https://github.com/hathach/tinyusb/blob/dae3f9a366bfcddbf9dcf1b48d7500286a849539/src/portable/mentor/musb/musb_type.h)使用 `INDEX` 与端点 CSR；[ChipIdea HS](https://github.com/hathach/tinyusb/blob/dae3f9a366bfcddbf9dcf1b48d7500286a849539/src/portable/chipidea/ci_hs/dcd_ci_hs.c)使用 `ENDPTLISTADDR`、`ENDPTPRIME` 和 dQH/dTD。这些 DCD 与候选布局不兼容，仅替换基址不足以完成移植。
 
