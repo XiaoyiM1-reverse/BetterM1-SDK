@@ -52,6 +52,22 @@ static inline void count_event(volatile uint32_t *count)
 
 本例仅适用于同一 CPU 与其中断处理程序共享的 RAM 计数器。汇编 `memory` 约束限制编译器跨边界移动内存访问，不代替硬件同步。屏蔽期间不可等待需要 IRQ/FIQ 才能完成的事件；恢复后可能立即进入中断。
 
+### 3.1 选择性屏蔽与恢复
+
+`m1_cpu_interrupt_state()` 返回 I/F 两位。`m1_cpu_irq_enabled()`、`m1_cpu_fiq_enabled()` 分别检查 I、F 是否为零。两次查询不是同一快照；同时判断两位时请读取一次状态。
+
+`m1_irq_state_t m1_cpu_interrupt_save(m1_interrupt_mask_t mask)` 返回旧 I/F，新的 I/F 为 `旧值 | (mask & 0xC0)`。`m1_cpu_interrupt_restore(saved)` 仅恢复这两位。旧 `m1_cpu_irq_save()` 与 `M1_INTERRUPT_ALL` 等效。
+
+| 参数 | 追加屏蔽 | SVC ARM 从 0x13 进入 | 从 0x53 进入 |
+|---|---|---|---|
+| `M1_INTERRUPT_IRQ` | I | 0x93 | 0xD3 |
+| `M1_INTERRUPT_FIQ` | F | 0x53 | 0x53 |
+| `M1_INTERRUPT_ALL` | I 和 F | 0xD3 | 0xD3 |
+
+例如外层仅屏蔽 IRQ、内层联合屏蔽时，控制字按 `13 → 93 → D3 → 93 → 13`（十六进制）变化。每层独立保存掩码，所有错误退出先恢复再调用宿主服务。仅屏蔽一类异常时，另一类仍可抢占；外设 DMA 不受此操作约束。
+
+离线复核：[ARM 指令测试](../tests/test_cpu_interrupt.py)。核对的是控制字，不验证外设实际路由、恢复后的待处理中断延迟或允许的最长窗口。
+
 ## 4 板级中断控制器与等待指令
 
 候选控制器基址 `0x22800000`。对普通源号 `n < 128`，组 `g=n>>5`、位 `b=n&31`。
