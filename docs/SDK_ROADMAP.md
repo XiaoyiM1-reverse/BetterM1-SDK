@@ -22,6 +22,9 @@ SDK 面向 ARM926EJ-S，默认采用裸机架构。本文区分现有接口、�
 | [FatFs](../middleware/fatfs/README.md) | R0.16，单盘、512 B 扇区、32 位 LBA、8.3 短名。默认编译读写接口；引导配置可用 `BETTERM1_FATFS_READONLY=ON` 移除写接口。构建选项不授予卷写权限。 |
 | [ELF](../middleware/elf/README.md) | 小端 ARM ELF32、EABI5、`ET_EXEC`。校验整文件 CRC-32、地址窗口、别名、保留区、段重叠与入口。上限为 32 MiB 输入、32 个程序头、16 个非空加载段。仅向调用方提供的隔离 RAM 复制并补零，不执行入口。CRC 用于检测损坏，不验证来源。 |
 | [Log](../services/log/README.md) | 单生产者、非阻塞字节写入，默认 256 B 环形缓冲，可用 255 B。空间不足时整次丢弃并计数。主循环排空，调用方负责并发串行化。EasyLogger 为独立可选格式化层，ARM 版本需要 libc。 |
+| [CDC 日志](../services/usb_log/README.md) | TinyUSB CDC 注入模型验证顺序、部分接受、背压、断线与重连。日志环溢出计数不代表 USB 传输端到端丢失计数。真机枚举与持续接收尚未验证。 |
+| [USB 板级准入](../bsp/usb/board/README.md) | 板级证据与运行时所有权分别检查。准入对象没有真实 MMIO 后端；原厂管理期间不接管控制器。 |
+| [ARM926 缓存约定](ARM926_CACHE.md) | ELF 执行同步与 USB DMA 缓冲所有权；主机测试验证回调顺序，不证明 M1 实际物理别名和 DMA 行为。 |
 
 ### 存储与装载要求
 
