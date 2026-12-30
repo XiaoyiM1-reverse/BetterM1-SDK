@@ -1,5 +1,7 @@
 # 离线 USB CDC ACM 设备
 
+本页仅描述 `LEGACY_MODEL`。选用 `FOTG210` 时请改读[设备后端](physical/README.md)。
+
 `BETTERM1_TINYUSB=ON` 启用 [TinyUSB 0.21.0](../../third_party/tinyusb/README.md) 的设备核心、FIFO、CDC ACM 和无操作系统适配。`BetterM1::TinyUSB` 是上游栈；应用链接 `BetterM1::CDC`，通过 [m1_cdc.h](include/m1_cdc.h) 启动带描述符和 DCD 的完整设备。`BetterM1::USB` 只接受独占的模拟 I/O；主机测试使用 `BetterM1::USBModel` 注入令牌。没有 MSC、存储交接、USB 主机栈或真实 MMIO 后端。
 
 设备仅支持全速，EP0 包长 64，通知 IN `0x81` 包长 8，数据 OUT `0x02` 和 IN `0x82` 包长 64。`ffff:0001` 是模型标识，不用于实机。控制请求由 TinyUSB 解析；BSP 在 SET_ADDRESS 的 IN 零长度包完成后才写入地址。
