@@ -10,6 +10,11 @@ SDK 独立构建、测试和发布。应用通过公共头文件和 CMake 目标
 |---|---|---|
 | `BetterM1::BSP` | [bsp/](../bsp/README.md)、[core/](../core/include/core/) | 基础库，提供 CPU、MMIO、Timer 和 SD 接口 |
 | `BetterM1::Storage` | [bsp/sd/](../bsp/sd/README.md) | 块设备层，公开依赖 `BetterM1::BSP` |
+| `BetterM1::Memory` | [bsp/memory/](../bsp/memory/README.md) | `BETTERM1_MEMORY`；地址与区域检查 |
+| `BetterM1::USB`、`BetterM1::USBBoard` | [bsp/usb/](../bsp/usb/README.md) | `BETTERM1_USB` 或 `BETTERM1_TINYUSB`；控制器与板级接口 |
+| `BetterM1::USBModel` | [bsp/usb/model/](../bsp/usb/model/) | 启用 USB 且非交叉构建 |
+| `BetterM1::TinyUSB`、`BetterM1::CDC` | [middleware/tinyusb/](../middleware/tinyusb/README.md) | `BETTERM1_TINYUSB`；单实例 CDC ACM |
+| `BetterM1::USBLog` | [services/usb_log/](../services/usb_log/README.md) | `BETTERM1_TINYUSB` 与 `BETTERM1_LOG` 同时开启 |
 | `BetterM1::FatFs` | [middleware/fatfs/](../middleware/fatfs/README.md) | `BETTERM1_FATFS`；通过 `diskio` 访问 Storage。`BETTERM1_FATFS_READONLY=ON` 同时移除 FatFs 写接口与 `disk_write` |
 | `BetterM1::ELF` | [middleware/elf/](../middleware/elf/README.md) | `BETTERM1_ELF`；独立的 ELF32 校验与隔离装载库，不依赖 BSP、FatFs 或 libc |
 | `BetterM1::Log` | [services/log/](../services/log/README.md) | `BETTERM1_LOG`；固定容量 RAM 字节队列，无动态分配或 libc 依赖 |
@@ -24,7 +29,7 @@ SDK 独立构建、测试和发布。应用通过公共头文件和 CMake 目标
 
 ### 中间件与服务
 
-- **文件系统。** [FatFs 上游源码](../third_party/fatfs/)与 SDK 适配层分离。调用方负责绑定块设备、挂载、同步与卸载，设备生命周期须覆盖所有挂载对象。底层端口参数见 [SD 配置与接口约定](m1_sd_config.md)。
+- **文件系统。** [FatFs 上游源码](../third_party/fatfs/)与 SDK 适配层分离。调用方负责绑定块设备、挂载、同步与卸载，设备生命周期须覆盖所有挂载对象。底层端口参数见 [SD 配置与接口约定](M1_SD_CONFIG.md)。
 - **ELF。** [elf_loader.h](../middleware/elf/elf_loader.h) 提供 `yi_elf_plan`、`yi_elf_load` 和固定 LBA 读取适配器。调用方提供稳定的读取接口、预期 CRC-32、地址映射和隔离 RAM；库不执行入口或接管硬件。
 - **Log。** [betterm1/log.h](../services/log/include/betterm1/log.h) 提供初始化、非阻塞写入、排空和丢弃计数。主循环调用 `betterm1_log_drain()` 向回调输出字节。回调不得重入，调用方须串行化并发访问。格式化与日志传输可独立配置。
 
@@ -32,7 +37,7 @@ SDK 独立构建、测试和发布。应用通过公共头文件和 CMake 目标
 
 [tests/](../tests/) 包含平台、块设备和文件系统测试。ELF 和 Log 的测试随组件维护。原生构建启用 `BUILD_TESTING` 后通过 CTest 运行；交叉编译不运行主机测试。硬件验收需另行确认板型、资源归属、前置条件与通过标准。
 
-[docs/](./) 收录外设参考、接口约束与规划。可从 [SD 主机](M1_SD.md)、[DMA](M1_DMA.md) 和 [CPU](M1_CPU.md) 查阅平台要求。
+[docs/](./) 收录外设参考、接口约束与规划。可从 [SD 主机](M1_SD.md)、[USB 控制器](USB_DCD.md)、[CDC 生命周期](CDC_LIFECYCLE.md)、[DMA](M1_DMA.md) 和 [CPU](M1_CPU.md) 查阅平台要求。
 
 ## 新增模块的归属与验收
 

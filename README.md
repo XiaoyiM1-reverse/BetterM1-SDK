@@ -47,4 +47,4 @@ add_subdirectory(BetterM1-SDK)
 target_link_libraries(my_app PRIVATE BetterM1::BSP)
 ```
 
-SD 源码、公共头和测试模型分别位于 `bsp/sd/src/`、`bsp/sd/include/bsp/` 和 `bsp/sd/model/`。应用仍使用 `#include <bsp/m1_sd.h>` 和 `#include <bsp/sd_poll.h>`；链接 `BetterM1::BSP` 时会自动加入公共头目录。启动层承担供电、引脚、时钟及独占访问交接。先读[接口约定](docs/m1_sd_config.md)，再看[外设参考](docs/M1_SD.md)和[BSP 目录](bsp/README.md)。测试模型不链接进库。
+SD 源码、公共头和测试模型分别位于 `bsp/sd/src/`、`bsp/sd/include/bsp/` 和 `bsp/sd/model/`。应用仍使用 `#include <bsp/m1_sd.h>` 和 `#include <bsp/sd_poll.h>`；链接 `BetterM1::BSP` 时会自动加入公共头目录。启动层承担供电、引脚、时钟及独占访问交接。先读[接口约定](docs/M1_SD_CONFIG.md)，再看[外设参考](docs/M1_SD.md)和[BSP 目录](bsp/README.md)。测试模型不链接进库。

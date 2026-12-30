@@ -16,4 +16,4 @@
 | [`include/bsp/`](include/bsp/) | 公共接口、配置与寄存器定义。 |
 | [`model/`](model/) | 主机测试用模型：控制器、访问窗口、DMA 状态和隔离初始化；不链接进正式库。 |
 
-[SD 配置与接口约定](../../docs/m1_sd_config.md) · [寄存器参考](../../docs/M1_SD.md) · [单扇区校验接口](../../docs/SD_PROBE.md) · [独占会话与准入条件](../../docs/M1_SD_OWNER.md)
+[SD 配置与接口约定](../../docs/M1_SD_CONFIG.md) · [寄存器参考](../../docs/M1_SD.md) · [单扇区校验接口](../../docs/SD_PROBE.md) · [独占会话与准入条件](../../docs/M1_SD_OWNER.md)
