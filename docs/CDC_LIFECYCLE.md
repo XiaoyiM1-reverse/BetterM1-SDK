@@ -1,5 +1,7 @@
 # CDC ACM 串口生命周期
 
+FOTG210 配置使用[独立启动与停止接口](../middleware/tinyusb/physical/README.md)，接入见[示例](USB_QUICKSTART.md)。
+
 **适用范围：** [SDK 全速单实例模型](../middleware/tinyusb/README.md)，TinyUSB 0.21.0，控制接口 0、数据接口 1。以下端点、容量与超时策略属于该配置，不代表 M1 实机寄存器行为或主机串口驱动的固定开关顺序。
 
 ## 控制传输

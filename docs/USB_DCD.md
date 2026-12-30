@@ -1,6 +1,6 @@
 # M1 USB 设备控制器与 DCD 移植要求
 
-**适用范围：单实例设备端 CDC ACM。** [TinyUSB 适配](../middleware/tinyusb/README.md)使用注入式控制器接口，验证模型枚举、收发和重连；不提供真实 M1 控制器访问。原厂共存时，USB 与 SD 卷仍由宿主管理。
+**适用范围：单实例设备端 CDC ACM。** 默认使用[合成模型](../middleware/tinyusb/README.md)。[FOTG210 路径](M1_USB_HAL.md)可显式绑定板级后端；下文候选布局不代替[已实现的寄存器约定](M1_FOTG210.md)。USB 独占与 SD 卷归属分别判断。
 
 DCD 负责端点、传输、设备状态和中断事件。USB 设备栈负责控制请求与类协议；应用负责数据消费和存储访问策略。
 

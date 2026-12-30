@@ -1,5 +1,7 @@
 # BetterM1 SDK 目录与构建目标
 
+USB 后端选择见 [HAL](M1_USB_HAL.md)。`bsp/usb/fotg210` 提供 `BetterM1::FOTG210`，`board/physical` 提供 `BetterM1::USBPhysical`，`examples/usb_echo` 提供 `BetterM1::Echo`。`services/trace` 的 `BetterM1::Trace` 独立于协议栈和日志。
+
 SDK 独立构建、测试和发布。应用通过公共头文件和 CMake 目标接入，宿主适配、镜像来源与启动策略由应用负责。构建步骤见[仓库首页](../README.md)，组件选型与增量预算见[开发路线](SDK_ROADMAP.md)。
 
 ## 当前结构
