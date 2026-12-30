@@ -1,0 +1,17 @@
+/out/
+/evidence/
+*.jsonl
+*.pcap
+*.pcapng
+*.usbpcap
+/.venv/
+__pycache__/
+*.py[cod]
+*.bin
+*.BIN
+*.img
+*.elf
+*.o
+*.map
+*.lst
+*.zip

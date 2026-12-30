@@ -1,0 +1,12 @@
+cmake_minimum_required(VERSION 3.21)
+project(BetterM1USBLogModel LANGUAGES C)
+
+set(BETTERM1_SDK "${CMAKE_CURRENT_SOURCE_DIR}/../../../BetterM1-SDK" CACHE PATH "BetterM1 SDK checkout")
+if(CMAKE_CROSSCOMPILING)
+  message(FATAL_ERROR "The USB log model requires a native compiler")
+endif()
+enable_testing()
+set(BUILD_TESTING ON)
+foreach(module IN ITEMS bsp/usb bsp/usb/model middleware/tinyusb services/log services/usb_log)
+  add_subdirectory("${BETTERM1_SDK}/${module}" "sdk/${module}")
+endforeach()

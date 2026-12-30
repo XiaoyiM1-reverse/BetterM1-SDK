@@ -1,5 +1,7 @@
 # BetterM1 SDK · 开发预览
 
+**[SD05 开发归档与复工指南](archive/sd05/README.md)** · 2026-12-31。包含配套工程源码、文档、实机结论与未完成项；归档不参与 SDK 默认构建。
+
 [CDC Echo 接入](docs/USB_QUICKSTART.md) · [可注入 HAL](docs/M1_USB_HAL.md) · [事件记录](docs/TRACE_API.md)。下述实机数据来自迁移前实现，新后端须独立复验。
 
 **USB 开发入口**：[FOTG210 VDMA 板级约定](docs/USB_DCD.md) · [CDC 请求与串口生命周期](docs/CDC_LIFECYCLE.md) · [实机实验及配对工具](https://github.com/XiaoyiM1-reverse/BetterM1-Labs/tree/main/modules/usb_hosted)。`BETTERM1_USB=ON` 导出 `BetterM1::USBBoard`；公共头不执行硬件访问。实机回显已有两轮正向证据，活动后退出与电源管理仍待验证。

@@ -1,0 +1,22 @@
+原始扇区写入诊断（3.2-f2）
+
+仅适用于与诊断包绑定的专用测试卡。须保留配套参考标记及全零的 10 个
+报告扇区。此区域位于分区内，写入可能损坏文件。先备份整卡，布局或标记
+不明时停止。不要重新分区或执行 prepare。备份并移走旧 LC2ARM.BIN 和
+LC2DIAG.BIN，只替换根目录的 M1PLUS.BIN。
+
+取景稳定后半按一次。接管前宿主文件服务保存 LC2ARM.BIN，接管后模块将
+阶段信息写至 RAM。若自动重启后设备正常且未断电，可半按一次导出有效
+RAM 记录到 LC2DIAG.BIN。RAM 不保证跨重启保留。仅有 LC2ARM.BIN 时
+模块不会重跑；两种记录均缺失时再次触发可能重复写入。有疑问时直接取卡。
+
+从电脑上的解压目录解码已有报告。<device> 为核实过的整卡设备，<bytes>
+为精确物理容量，不能使用分区容量。
+
+  python -B decode_lc2diag.py LC2ARM.BIN
+  python -B decode_lc2diag.py LC2DIAG.BIN
+  python -B midpoint_card.py verify <device> --size-bytes <bytes>
+
+LC2ARM.BIN 只标记到达接管前检查点。LC2DIAG.BIN 最多包含两个有效记录，
+按 SEQ 排序。ENTER 表示操作开始，尚无返回结果。写入索引相对于报告区，
+头扇区索引 0 最后写。持久性以卡面核验为准；TONE_RETURNED 不证明实际发声。

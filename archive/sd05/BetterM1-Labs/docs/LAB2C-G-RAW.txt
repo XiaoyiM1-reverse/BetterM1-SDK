@@ -1,0 +1,22 @@
+固定分区内原始扇区写入（3.2-f2）
+
+仅用于已完整备份、可清空的专用测试卡。此模式会覆盖 FAT32 分区内连续
+11 个扇区，可能损坏文件。它不调整分区或 MBR。包内 midpoint_card.py
+按固定的容量、分区起点、类型和长度检查布局；通过检查不代表目标区域空闲。
+
+1. 备份旧模块，仅把 M1PLUS.BIN 放到卡根目录，退出所有访问卡的程序并卸载卷。
+2. 从电脑上的解压目录运行下列命令。<device> 为核实过的整卡设备而非分区，
+   <bytes> 为精确物理容量。Windows 从 Get-Disk 核实容量和盘号。
+
+   python -B midpoint_card.py inspect <device> --size-bytes <bytes>
+   python -B midpoint_card.py prepare <device> --size-bytes <bytes> --dedicated-card --saved-area before-11.bin
+
+   布局或设备身份不明时停止。prepare 在电脑新建原扇区备份，再写入配套
+   MIDPOINT-11-SECTORS.bin 中的标记及 10 个零块并读回。保留原始备份。
+3. 安全弹出，关机插卡。取景稳定后半按松开一次，不拍摄或录像。接管后取景
+   可能停止；静置至少 15 秒再断电。提示音不作为判定依据。
+4. 取卡后重新核实设备和容量，执行：
+
+   python -B midpoint_card.py verify <device> --size-bytes <bytes>
+
+   仅核验参考标记和报告。失败或异常时保留现场，不再次预写。
