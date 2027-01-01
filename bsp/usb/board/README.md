@@ -39,21 +39,8 @@ m1_usb_board_report_t m1_usb_board_prepare(const m1_usb_board_evidence_t *eviden
 | `INCOMPLETE` | `missing` 非零 |
 | `NO_BACKEND` | 恒置位；即使 `missing == 0` 且独占，也没有物理访问路径 |
 
-检查无全局状态、无堆分配、无等待或外设操作。ARM926EJ-S、GCC 15.2.1、Release `-Os` 下检查对象 `.text` 96 B、`.data` 和 `.bss` 均 0 B；不含 USB 核心、栈和调用方。未测硬件时序与功耗。
 
-## 4. 注入合同和测试
-
-主机测试单独用 `m1_usb_model_io()` 生成 `m1_usb_io_t`。其字节偏移、32 位访问、W1C、事件、通道路由和完成标签只属于模拟合同。`simulation` 与 `exclusive` 是模型入口条件，不映射到上述证据。物理后端应单独定义访问与应答操作，不得把模拟偏移加到硬件基址。参见 [USB DCD 平台约束](../../../docs/USB_DCD.md)。
-
-从本目录独立构建：
-
-```sh
-cmake -S . -B build-host -DBUILD_TESTING=ON
-cmake --build build-host --config Release
-ctest --test-dir build-host -C Release --output-on-failure
-```
-
-`usb_board` 遍历全部 1024 组证据与三种所有权，另测非法快照、清除方式未知或 W0C、非独占时初始化零写入，以及 W1C 模型连接、复位、断开。`usb_model` 检查控制器模型。交叉构建不编译主机模型及测试：
+## 4. 交叉构建
 
 ```sh
 cmake -S . -B build-cross -G Ninja -DCMAKE_SYSTEM_NAME=Generic -DCMAKE_C_COMPILER=arm-none-eabi-gcc -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY -DCMAKE_BUILD_TYPE=Release "-DCMAKE_C_FLAGS=-Wall -Wextra -Werror -fanalyzer"

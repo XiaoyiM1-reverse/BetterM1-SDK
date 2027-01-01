@@ -1,6 +1,6 @@
 # SD 外设子树
 
-本目录集中管理 SD 卡的板级适配、协议、块设备和主机模型。链接 `BetterM1::BSP` 时会自动加入公开 include 目录，可使用 `#include "bsp/m1_sd.h"` 等公共头文件。
+本目录集中管理 SD 卡的板级适配、协议和块设备。链接 `BetterM1::BSP` 时会自动加入公开 include 目录，可使用 `#include "bsp/m1_sd.h"` 等公共头文件。
 
 ## 块设备与 PIO
 
@@ -14,6 +14,5 @@
 | --- | --- |
 | [`src/`](src/) | 板级预检、SDHC 轮询与诊断、块设备、单扇区校验和 SDK 独占准入。 |
 | [`include/bsp/`](include/bsp/) | 公共接口、配置与寄存器定义。 |
-| [`model/`](model/) | 主机测试用模型：控制器、访问窗口、DMA 状态和隔离初始化；不链接进正式库。 |
 
 [SD 配置与接口约定](../../docs/M1_SD_CONFIG.md) · [寄存器参考](../../docs/M1_SD.md) · [单扇区校验接口](../../docs/SD_PROBE.md) · [独占会话与准入条件](../../docs/M1_SD_OWNER.md)

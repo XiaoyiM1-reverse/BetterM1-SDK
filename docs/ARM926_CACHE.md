@@ -77,5 +77,3 @@ DMA 方向以 USB 设备端命名：**IN = DMA 从 RAM 读、发给主机；OUT 
 | S3 | SDK [CPU 规格](M1_CPU.md)及 [CPU 头](../core/include/core/m1_cpu.h)，现有 drain 的作用边界。 |
 | S4 | SDK [USB 板级移植要求](USB_DCD.md)及 [DMA1 范围](M1_DMA.md)。 |
 | S5 | SDK [USB 模型头](../bsp/usb/include/bsp/m1_usb.h)及 [USB 模型实现](../bsp/usb/src/m1_usb.c)中的 `start_packet()`、`packet_event()` 和 `stop()`。 |
-
-静态验收：核对 ARM 编码、编译器顺序、映射/别名、完整区间与控制器迁移条件。离线验收：仅检查[回调契约用例](../bsp/cache/)的顺序与范围；无 CP15、MMIO 或真实 DMA。板级验收尚未执行：在有独占授权的专用 RAM 记录内核/页表/FCSE 状态，比较冷热缓存的跨行 ELF/BSS 和 ARM/Thumb 入口；验证旧别名切换、USB IN/OUT 的短包、ZLP、取消、错误后无迟到写；保留完整行哨兵与 MMIO/DMA 轨迹。板级条件和结果未齐全前不启用后端。

@@ -19,12 +19,4 @@ BM_HEALTH_SAMPLE(&stats, now_ticks(), 20, false); /* idle starts */
 - `busy` 标注从该点到下一点的状态。`elapsed_ticks` 非零时，以 `busy_ticks / elapsed_ticks` 的实数比值估计忙碌占比；非硬件 CPU 计数，未标记中断等时间归入当时阶段。原始计数可在主机换算，避免端上浮点及整数乘法溢出。
 - `BM_HEALTH_STACK(&stats, low, bytes, paint)` 只读调用方自有、已停用且向低地址增长的栈。启用该栈之前由调用方预填固定字节，检查时始终传入同一范围和填充值，排除保护区，且不得与上下文重叠。传入错误地址或虚报长度无法由 C 校验。库不获取 SP、不写栈、不保留指针。从低地址连续填充值估算剩余量，`stack_bytes - peak_used_bytes` 表示历史最小估算余量；跳过写入或恰好同值会低估使用量，不用于判定栈溢出。空指针、零长度、容量改变均返回 false。
 
-在本目录运行主机验证：
-
-```sh
-cmake -S . -B build-host -DBUILD_TESTING=ON
-cmake --build build-host --config Release
-ctest --test-dir build-host -C Release --output-on-failure
-```
-
-GNU Arm 15.2.1、ARM926EJ-S、Release `-Os`：对象 text 300 B，data/bss 0，单上下文 56 B，无未解析符号，无堆分配。采样 O(1)，栈检查最坏 O(bytes)，安排在非实时阶段。未上板测量延迟和功耗。
+采样 O(1)，栈检查最坏 O(bytes)，安排在非实时阶段。

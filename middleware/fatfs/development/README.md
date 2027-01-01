@@ -42,25 +42,4 @@ bytes may be under the backup name and the new file may already be visible.
 Recovery prefers an existing live name. Torn sectors, broken chains and media
 that acknowledge writes before persistence require independent recovery.
 
-## Offline verification
-
-From the SDK root, with an optional sibling loader checkout:
-
-```sh
-cmake -S middleware/fatfs/development -B build/devfs -DDEVFS_ONLINE_DIR=../YILoader/loader/online
-cmake --build build/devfs --config Release --target test_devfs
-ctest --test-dir build/devfs -C Release -V -R '^devfs$'
-```
-
-Omit the `-DDEVFS_ONLINE_DIR` argument for SDK-only tests. The 64 MiB virtual
-card exercises actual FAT32 metadata and removal during read, write, sync and
-the second rename, plus corruption of staged readback. It models loss of
-unsynced sectors, not partial sector persistence. Optional protocol tests call
-the actual request dispatcher directly, not a UART or USB device.
-
-ARM926EJ-S GCC `-Os -marm -ffreestanding -fstack-usage`: DevFS object alone
-3342 bytes text/rodata, 1128 B BSS including the 512 B copy buffer, largest
-individual static frame 88 B (not cumulative). No heap. Append and verification
-are synchronous and linear; published random access reopens and seeks each
-time. Budget watchdog service and timeouts in the owning loop and backend
-before deployment; board timing, stack high-water mark and power are unmeasured.
+Append and verification are synchronous and linear. Budget watchdog service and timeouts in the owning loop and backend.

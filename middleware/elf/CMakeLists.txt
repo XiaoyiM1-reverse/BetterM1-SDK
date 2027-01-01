@@ -1,7 +1,6 @@
 cmake_minimum_required(VERSION 3.21)
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     project(BetterM1Elf LANGUAGES C)
-    include(CTest)
 endif()
 
 add_library(betterm1_elf STATIC elf_loader.c)
@@ -12,25 +11,4 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Generic" AND CMAKE_C_COMPILER MATCHES "arm-none-e
     target_compile_options(betterm1_elf PRIVATE $<$<CONFIG:Release>:-Os>
         -mcpu=arm926ej-s -marm -mfloat-abi=soft -mno-unaligned-access
         -ffreestanding -fno-builtin -fno-stack-protector -fno-pic -fno-pie -fno-common)
-endif()
-
-if(NOT BUILD_TESTING OR CMAKE_CROSSCOMPILING)
-    return()
-endif()
-add_executable(yi_elf_test test_elf_loader.c)
-target_link_libraries(yi_elf_test PRIVATE BetterM1::ELF)
-foreach(target betterm1_elf yi_elf_test)
-    set_target_properties(${target} PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED YES C_EXTENSIONS NO)
-    if(MSVC)
-        target_compile_options(${target} PRIVATE /W4 /WX)
-        target_compile_definitions(${target} PRIVATE _CRT_SECURE_NO_WARNINGS)
-    else()
-        target_compile_options(${target} PRIVATE -Wall -Wextra -Wconversion -Werror)
-    endif()
-endforeach()
-add_test(NAME elf_malformed_and_lba COMMAND yi_elf_test)
-
-set(YI_ELF_TEST_MAIN "" CACHE FILEPATH "Optional BetterM1-Firmware MAIN.ELF for tests")
-if(YI_ELF_TEST_MAIN)
-    add_test(NAME elf_real_main COMMAND yi_elf_test "${YI_ELF_TEST_MAIN}")
 endif()

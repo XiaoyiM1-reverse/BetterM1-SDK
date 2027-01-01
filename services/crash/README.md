@@ -24,18 +24,4 @@ YILink 离线异常面板输入记录、部署 ELF、同装载段且含 DWARF �
 内存长度及装载字节一致才映射 PC；文件偏移、节表及非装载调试信息允许不同。
 使用可信的同次构建调试文件：段比对本身不认证调试节。没有源码行时不推测附近行。
 
-ARM GCC 15.2.1 `-Os -mcpu=arm926ej-s -marm -ffreestanding` 实测记录器对象
-text 400 B，data/bss 0 B，无外部依赖。调用方记录槽 80 B、身份 36 B、输入帧 28 B。
-无常驻任务、无堆，CRC 固定 576 次位迭代；板上时延、功耗及真实向量入口尚未测量。
-
-```powershell
-# 在 SDK 根目录：ARM GNU 工具在 PATH，Python 环境安装 Unicorn 2
-python services/crash/tests/check_arm.py
-# 或使用宿主 C11 工具链
-cmake -S services/crash -B out/crash -DBUILD_TESTING=ON
-cmake --build out/crash --config Debug
-ctest --test-dir out/crash -C Debug --output-on-failure
-# 在 YILink 根目录：使用项目虚拟环境；ARM GNU 工具缺席时 DWARF 集成测试跳过
-$env:PYTHONPATH='src'
-.venv/Scripts/python -m unittest discover -s tests -p test_crash.py -v
-```
+调用方记录槽 80 B、身份 36 B、输入帧 28 B。

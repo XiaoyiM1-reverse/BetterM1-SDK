@@ -28,14 +28,3 @@ bool prepare_buffer(uint32_t addr, uint32_t bytes, uint32_t slot,
            m1_mem_uncached(addr, bytes, uncached);
 }
 ```
-
-## 离线验证
-
-从本目录运行。ARM 模型需要 GNU Arm Embedded 工具链和 Python Unicorn 2.1，使用与主机相同的检查集，在独立只读代码区和 4 KiB 栈上执行；不模拟板级缓存或 DMA。
-
-```sh
-cmake -S . -B build-host
-cmake --build build-host --config Release
-ctest --test-dir build-host -C Release --output-on-failure
-python tests/arm_model.py build-arm
-```

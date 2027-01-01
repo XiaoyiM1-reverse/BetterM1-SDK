@@ -45,4 +45,4 @@ FIFO3 不分配给类端点，但初始准入和停止检查包含通道 4。数
 
 ## 接口与依据
 
-[公共辅助函数](../bsp/usb/board/include/bsp/m1_fotg210.h)只做偏移计算和配置位合成；[内部位域](../bsp/usb/fotg210/src/regs.h)与[端点操作](../bsp/usb/fotg210/src/core.inc)不是应用 ABI。寄存器布局参考 [Faraday FOTG210 VDMA](https://github.com/FaradayA380Platform/Linux/blob/1e9403a4643713b538bccae22c4074b48ae0ed9c/drivers/usb/gadget/udc/fotg210.h)。托管设备实测支持配置位读回与双向回显，但尚未独立确认所有状态位清除方式、异常停机和完整冷初始化。
+[公共辅助函数](../bsp/usb/board/include/bsp/m1_fotg210.h)只做偏移计算和配置位合成；[内部位域](../bsp/usb/fotg210/src/regs.h)与[端点操作](../bsp/usb/fotg210/src/core.inc)不是应用 ABI。寄存器布局参考 [Faraday FOTG210 VDMA](https://github.com/FaradayA380Platform/Linux/blob/1e9403a4643713b538bccae22c4074b48ae0ed9c/drivers/usb/gadget/udc/fotg210.h)。使用前须独立确认所有状态位清除方式、异常停机和完整冷初始化。

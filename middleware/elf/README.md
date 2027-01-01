@@ -14,15 +14,3 @@
 接受小端 ELF32、`EM_ARM`、EABI5、`ET_EXEC`，浮点 ABI 允许未标记或软浮点。仅装载程序头里的 `PT_LOAD`；允许忽略已知静态元数据程序头（`PT_NULL`、`PT_NOTE`、`PT_PHDR`、`PT_ARM_EXIDX`、`PT_GNU_STACK`），其余一律判为不支持，包括动态链接、解释器和 TLS。入口必须覆盖可执行段中完整的 ARM 指令字或至少一个 Thumb 半字。加载器不反汇编，更细的 CPU 指令级兼容性由可信构建链和产物检查保证。
 
 上限：32 MiB 输入、32 个程序头、16 个非空加载段。计划结构由调用方持有；栈预算需计入读取回调及其下层依赖。
-
-## 主机验证
-
-从 BetterM1-SDK 根目录独立构建，使用默认原生编译器。省略 `YI_ELF_TEST_MAIN` 时仅运行合成用例。集成构建时，顶层在引入本目录前启用 CTest；交叉编译或 `BUILD_TESTING=OFF` 时只构建库。
-
-```sh
-cmake -S middleware/elf -B out/elf-host -DYI_ELF_TEST_MAIN=/absolute/path/to/MAIN.ELF
-cmake --build out/elf-host --config Release
-ctest --test-dir out/elf-host -C Release --output-on-failure
-```
-
-使用普通文件和固定 LBA 两条路径装载同一份真实 BetterM1-Firmware 构建，逐字节检查加载段、数据、BSS 和间隙哨兵。合成用例覆盖坏头、截断与整数边界、CRC 与 I/O 故障、文件偏移、地址别名、重叠与保留区域、ARM/Thumb 入口、RAM 不足及 LBA 跨扇区读取。

@@ -2,7 +2,7 @@
 
 BetterM1 SDK 是面向小蚁 M1（ARM926EJ-S）的 C11 板级支持库。应用通过 CMake 按需静态链接外设驱动、文件系统和诊断组件。SDK 不包含完整冷启动流程；启动层负责供电、引脚复用、时钟配置和外设所有权交接。
 
-**首次参与**：[在电脑上模拟 SD 卡读写失败](CONTRIBUTING.md#第一次贡献)。只需本仓库、CMake 和桌面 C 编译器，无需相机、固件或 ARM 工具链。
+[贡献指南](CONTRIBUTING.md) · [独立构建](#独立构建) · [接口与目录](docs/SDK_STRUCTURE.md)
 
 ## 模块与构建选项
 
@@ -37,20 +37,19 @@ add_subdirectory(BetterM1-SDK)
 target_link_libraries(my_app PRIVATE BetterM1::BSP)
 ```
 
-`BetterM1::BSP` 导出公共头目录。应用可使用 `<bsp/m1_sd.h>` 和 `<bsp/sd_poll.h>`。目标程序须使用目标工具链重新编译；交叉构建可指定 `-DBUILD_TESTING=OFF`。[RAM 入口示例](examples/hello_world/README.md)单独链接。
+`BetterM1::BSP` 导出公共头目录。应用可使用 `<bsp/m1_sd.h>` 和 `<bsp/sd_poll.h>`。目标程序须使用对应工具链重新编译。[RAM 入口示例](examples/hello_world/README.md)单独链接。
 
-## 主机验证
+## 独立构建
 
-环境要求：CMake 3.21 或更高版本、C11 编译器及对应构建工具。主机模型不访问物理设备，不验证实际总线时序、DMA 可见性或断电恢复。
+需要 CMake 3.21+、C11 编译器及对应构建工具。
 
 ```sh
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --config Release
-ctest --test-dir build -C Release --output-on-failure
 ```
-
-使用 Ninja 时也可依次运行 `cmake --preset host-debug`、`cmake --build --preset host-debug` 和 `ctest --preset host-debug`。
 
 ## 工程索引
 
-[目录结构](docs/SDK_STRUCTURE.md) · [组件与仓库边界](docs/REPOSITORIES.md) · [贡献指南](CONTRIBUTING.md) · [SD05 版本矩阵](docs/SD05.md)
+[目录结构](docs/SDK_STRUCTURE.md) · [组件与仓库边界](docs/REPOSITORIES.md) · [贡献指南](CONTRIBUTING.md)
+
+原型、模型、测试与运行记录统一在 [BetterM1-Labs](https://github.com/XiaoyiM1-reverse/BetterM1-Labs) 维护，不是构建本库的依赖。

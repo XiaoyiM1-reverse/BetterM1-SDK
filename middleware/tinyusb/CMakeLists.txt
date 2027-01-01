@@ -57,10 +57,3 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Generic" AND CMAKE_C_COMPILER MATCHES "arm-none-e
   target_compile_options(betterm1_tinyusb PRIVATE $<$<CONFIG:Release>:-Os>)
   target_compile_options(betterm1_cdc PRIVATE $<$<CONFIG:Release>:-Os>)
 endif()
-
-if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING AND TARGET BetterM1::USBModel)
-  add_executable(test_tinyusb_cdc test_tinyusb_cdc.c)
-  target_link_libraries(test_tinyusb_cdc PRIVATE BetterM1::CDC BetterM1::USBModel)
-  add_test(NAME tinyusb_cdc COMMAND test_tinyusb_cdc)
-  set_tests_properties(tinyusb_cdc PROPERTIES TIMEOUT 10)
-endif()

@@ -31,5 +31,3 @@ static void tick(uint32_t now_ms, bool connected, uint32_t value) {
 - 初始 WAIT 在线上报告为暂停（2），`hit=1`。F5 运行到下一个强制断点或条件为真的断点；F10 在下一处标记暂停，条件为假也算一个检查点。观察值更新不消耗步进。每次进入 PAUSED 或 DONE，`hit` 加一；耗尽时关闭会话并报告 TIMEOUT，避免编号复用。
 - 传输层校验帧、长度及 build，使用每次启动都不同的非零 session，然后调用 `bm_debug_command(&d, session, hit, cmd)`。只有匹配当前会话和编号的 WAIT/PAUSED 接受继续、步进或结束；DONE 只接受结束。运行时拒收控制，旧命令无效。`false` 表示未执行。应用把 DONE 转为完成提示并保留 5 秒供轮询，ENDED/TIMEOUT 则交给应用清理退出。
 - 每轮先 poll 再处理命令；`connected` 应反映实际会话存活，而非仅设备供电。初始未连接从 init 计时；后续断线从首次离线 poll 计时。到达超时时间后重连也不恢复。用单调毫秒计数，允许 uint32 回绕，超时与最长轮询间隔之和须小于一次回绕周期。零会话或零超时视为配置错误，直接进入 TIMEOUT。
-
-本目录可独立用 CMake + CTest 运行主机测试。GNU Arm 15.2.1、ARM926EJ-S、Release `-Os` 下库对象 text 493 B、data/bss 0，每个上下文 48 B，另计调用点及名称字符串。无堆分配、无忙等、无未解析符号；未实测功耗和硬件时序。
