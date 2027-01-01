@@ -2,6 +2,8 @@
 
 BetterM1 SDK 是面向小蚁 M1（ARM926EJ-S）的 C11 板级支持库。应用通过 CMake 按需静态链接外设驱动、文件系统和诊断组件。SDK 不包含完整冷启动流程；启动层负责供电、引脚复用、时钟配置和外设所有权交接。
 
+**首次参与**：[在电脑上模拟 SD 卡读写失败](CONTRIBUTING.md#第一次贡献)。只需本仓库、CMake 和桌面 C 编译器，无需相机、固件或 ARM 工具链。
+
 ## 模块与构建选项
 
 | CMake 目标 | 启用条件 | 功能与限制 |
@@ -51,4 +53,4 @@ ctest --test-dir build -C Release --output-on-failure
 
 ## 工程索引
 
-[目录结构](docs/SDK_STRUCTURE.md) · [组件与仓库边界](docs/REPOSITORIES.md) · [贡献指南](CONTRIBUTING.md) · [SD05 配套源码与兼容性](archive/sd05/README.md)
+[目录结构](docs/SDK_STRUCTURE.md) · [组件与仓库边界](docs/REPOSITORIES.md) · [贡献指南](CONTRIBUTING.md) · [SD05 版本矩阵](docs/SD05.md)

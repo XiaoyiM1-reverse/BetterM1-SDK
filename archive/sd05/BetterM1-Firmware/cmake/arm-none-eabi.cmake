@@ -1,8 +1,0 @@
-set(CMAKE_SYSTEM_NAME Generic)
-set(CMAKE_SYSTEM_PROCESSOR arm)
-set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
-set(CMAKE_C_COMPILER arm-none-eabi-gcc)
-set(CMAKE_ASM_COMPILER arm-none-eabi-gcc)
-set(arm_flags "-mcpu=arm926ej-s -marm -mfloat-abi=soft -mno-unaligned-access")
-set(CMAKE_ASM_FLAGS_INIT "${arm_flags}")
-set(CMAKE_C_FLAGS_INIT "${arm_flags} -ffreestanding -fno-builtin -fno-stack-protector -fno-pic -fno-pie -fno-common -ffunction-sections -fdata-sections")

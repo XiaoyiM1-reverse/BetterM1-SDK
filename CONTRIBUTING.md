@@ -1,6 +1,20 @@
 # 参与 BetterM1-SDK 开发
 
-## 从一条主机测试开始
+## 第一次贡献
+
+只改一个测试就可以提交 PR。以下示例模拟相机写卡中途失败，不操作真实磁盘。克隆本仓库后在根目录运行：
+
+```sh
+cmake -S . -B build-first -DBUILD_TESTING=ON -DBETTERM1_FATFS=OFF
+cmake --build build-first --config Release --target test_blockdev
+ctest --test-dir build-first -C Release -R '^blockdev$' --output-on-failure
+```
+
+预期输出：`1/1`、`Passed`。打开 [test_blockdev.c](tests/test_blockdev.c)，`disk.data` 是四个模拟扇区，`fail_at` 指定第几次访问失败。试着增加一个边界用例：连续写四个扇区，最后一个失败时，验证前三个扇区的内容、已完成计数和最后一个扇区的原值。改完重跑后两条命令。
+
+如果只想报告现象，也可提交 Issue，写明操作、预期、实际结果和复现条件。无需先定位到驱动代码。
+
+## 完整主机回归
 
 先准备 Git、CMake 3.21+、原生 C11 编译器及其构建工具（例如 GCC/Clang 与 Make/Ninja，或 Windows 上的 Visual Studio C++ 工具）。下面命令在 SDK 仓库根目录运行，不接触相机或存储卡。若机器上默认选中的不是原生工具链，请通过生成器或原生开发终端选择它；这里不要用 `arm-none-eabi-gcc`。
 
